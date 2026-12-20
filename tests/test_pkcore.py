@@ -121,6 +121,11 @@ class TestCard:
         with pytest.raises(ValueError):
             Card.parse("ZZ")
 
+    def test_parse_trailing_text_raises(self):
+        # pkcore 0.16: trailing text is an error, not silently dropped.
+        with pytest.raises(ValueError):
+            Card.parse("AsKd")
+
     def test_is_dealt(self):
         assert Card.parse("As").is_dealt()
 
@@ -1094,6 +1099,27 @@ class TestDealer:
         last = d.event_log().last()
         assert isinstance(last.kind(), str)
 
+    def test_fold_win_logs_named_kinds(self):
+        # pkcore 0.25: every logged case has a kind() name, so a fold-win
+        # reads as AllFoldedTo, never as "Other".
+        d = make_dealer()
+        d.start_hand()
+        d.fold(d.next_to_act())
+        d.end_hand()
+        kinds = [e.kind() for e in d.event_log().entries()]
+        assert "AllFoldedTo" in kinds
+        assert "Other" not in kinds
+
+    def test_out_of_turn_fold_raises_and_logs_nothing(self):
+        # pkcore 0.25 (DEFECT_053): a refused action writes nothing.
+        d = make_dealer()
+        d.start_hand()
+        other = 1 - d.next_to_act()
+        before = len(d.event_log())
+        with pytest.raises(ValueError):
+            d.fold(other)
+        assert len(d.event_log()) == before
+
     def test_full_hand_fold(self):
         """Player folds preflop — hand ends, other player wins."""
         d = make_dealer()
@@ -1140,3 +1166,21 @@ class TestDealer:
         p = d.remove_player(0)
         assert isinstance(p, Player)
         assert p.handle == "Alice"
+
+
+class TestSolverRepeatable:
+    # pkcore 0.20.9: the solver walks hands in a fixed order, so the same
+    # config gives the same numbers on every run.
+    def test_same_config_gives_same_exploitability(self):
+        from pkcore import Board, Combos
+        from pkcore._pkcore import Solver, SolverConfig  # not re-exported yet
+
+        def run():
+            config = SolverConfig(
+                Combos.parse("KK+"), Combos.parse("AKs"),
+                Board.parse("2h 3d 4c 5s 6h"), 1000, 200,
+            )
+            solver = Solver(config)
+            return [solver.iterate() for _ in range(3)]
+
+        assert run() == run()

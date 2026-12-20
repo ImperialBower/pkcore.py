@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The crate version is kept in lockstep with the underlying `pkcore` dependency.
 
+## [0.25.1] - 2026-12-20
+
+### Changed
+
+- **Upgraded `pkcore` from `0.11.0` to `0.25.1`** (pkcore EPIC-124a, Phase 4).
+  The `pkcore` dependency now also turns on the `persistence` feature, which
+  `Pluribus.read_log` needs since pkcore `0.15`.
+- **`TableAction.kind()` names every event pkcore logs.** pkcore `0.25.0`
+  removed 11 cases that it never logged (`Pause`, `SetButton`, `ForcedBets`,
+  `ForcedBet`, `ForceDealt`, `SplitPots`, `MainPot`, `SidePot`, `SplitPot`,
+  `TakeBoardCards`, `ClosesTheAction`), so `kind()` no longer returns those
+  names. These events used to come back as `"Other"` and now have their own
+  names: `AllFoldedTo`, `HandAborted`, `StudBringInPost`, `PlayerWins`,
+  `PlayerLoses`, `PlayerWinsMainPot`, `PlayerWinsSidePot`, `NotEnoughCards`,
+  `TooManyCards`, `DeckPassesAudit`.
+- **Behaviour from pkcore that Python callers now see:**
+  `PokerSession.start_hand()` raises `ValueError` while a hand is in
+  progress (call `end_hand()` or `abort_hand()` first). A failed start hands
+  back every chip. A session's log now also records the shuffle, the new
+  hand and a fold-win.
+
+### Added
+
+- **`PokerSession.advance_button()`.** Moves the button to the next seat
+  between hands. Before this, the button never moved in a Python session.
+  Raises `ValueError` during a hand.
+
 ## [0.11.0] - 2026-08-30
 
 ### Breaking (package rename)

@@ -1,9 +1,9 @@
 ---
 type: Playbook
 title: Upgrading the pkcore dependency
-description: What to check when bumping pkcore, plus the record of the 0.11.0 upgrade.
+description: What to check when bumping pkcore, plus the records of the 0.11.0 and 0.25.1 upgrades.
 tags: [upgrade, dependency, pkcore, changelog]
-timestamp: 2026-08-30T00:00:00Z
+timestamp: 2026-12-20T00:00:00Z
 ---
 
 # The checklist
@@ -27,6 +27,37 @@ A green build is **not** sufficient evidence that an upgrade is safe. Upstream
 Then run `make ayce` and record the result in `CHANGELOG.md` under a heading
 named for the new version — see [the changelog rule](/decisions/changelog-heading.md).
 
+# Record: 0.11.0 → 0.25.1
+
+Skipped 0.12 to 0.25.0. Done for pkcore EPIC-124a, Phase 4. 234 tests pass.
+
+**Compile breaks (fixed):** pkcore `0.25.0` removed 11 `TableAction` cases
+that `kind()` named; their arms are gone. `Pluribus::read_in_log` moved behind
+the `persistence` feature in `0.15.0`; `Cargo.toml` now asks for it.
+
+| Upstream change | Effect here |
+|---|---|
+| Solver: fold pays `pot`, DCFR averaging, honest exploitability (0.16.0); tree capped by effective stack (0.20.7); fixed hand order (0.20.9) | **Reaches us, and the biggest change.** `Solver.iterate()` / `solve()` give different numbers than on 0.11.0, and the same numbers on every run. Pinned by `TestSolverRepeatable`. |
+| Every `act_*` refuses an action before the blinds, after the street closes, or out of turn (0.21.0); a refusal writes nothing to the log (0.25.0) | **Reaches us**: `Dealer.bet/call/check/raise_to/all_in/fold` and `PokerSession.apply_action` raise `ValueError` where they used to go through. Pinned by `test_out_of_turn_fold_raises_and_logs_nothing`. |
+| `Card::from_str` rejects trailing text (0.16.0) | **Reaches us**: `Card.parse("AsKd")` raises `ValueError`; it used to drop the rest. Pinned by `test_parse_trailing_text_raises`. |
+| `Cards::is_dealt` checks for blanks (0.16.0) | **Reaches us**: `Cards.is_dealt` can now be False. Its docstring already said so. |
+| `Dealer` no longer re-asks all-in seats (0.12.4); short all-in no longer lowers the bet (0.16.0) | **Reaches us**: hands that used to stall now finish. |
+| Button moves by TDA Rule 32 past empty chairs (0.20.2); equal blinds start at UTG (0.21.0) | **Reaches us** at tables with gaps or equal blinds: blind seats and first to act change. |
+| `start_hand` refuses during a hand (0.25.0); a failed start refunds every chip (0.25.1); a refused `end_hand` writes nothing (0.25.1) | **Reaches us** through `PokerSession`. |
+| `Combo::from_str` no longer prints on a bad token (0.20.5) | **Reaches us**: no stray stdout from `Combo.parse` / `Combos.parse`. |
+| New error cases: `NoActionPending`, `BettingNotReopened` (0.21.0), `HandInProgress` (0.25.0) | `ValueError` with new message text. |
+| ~25 deprecations (0.16.0); `rand` 0.10, `rusqlite` 0.44 | None. Grepped by name: no use. No `rand`/`rusqlite` type crosses this wrapper. |
+| Equity engine, dead cards, `SolverCache`, snapshot version 2, hand histories, bots | None. Not wrapped. |
+
+**Added here:** `PokerSession.advance_button()`, and `kind()` names for
+`AllFoldedTo`, `HandAborted`, `StudBringInPost`, `PlayerWins`, `PlayerLoses`,
+`PlayerWinsMainPot`, `PlayerWinsSidePot`, `NotEnoughCards`, `TooManyCards`,
+`DeckPassesAudit`.
+
+**Found, not fixed:** `Solver`, `SolverConfig` and `SolverResult` are built
+into `pkcore._pkcore` but not re-exported from `pkcore/__init__.py`, although
+their docstrings say `from pkcore import Solver`.
+
 # Record: 0.8.0 → 0.11.0
 
 Skipped the 0.9 and 0.10 lines. **No code changes were needed**; all 228 tests
@@ -42,6 +73,10 @@ pass.
 
 # Available upstream, not wrapped here
 
+- `PokerSession::start_hand_with_deck` / `start_hand_with(rng)` and
+  `run_hand_with` — seeded or chosen decks, for deterministic tests.
+- `EquityRequest` / `EquityEngine`, with dead cards and seeded Monte Carlo.
+- `HandHistory` (`hand-histories`) and the bot stack (`bot-profiles`).
 - `Table::snapshot` / `Table::restore` and `PokerSession::snapshot` /
   `PokerSession::restore` — postcard byte-identical mid-hand save and resume.
 - `Table::showdown` and `Table::audit_chip_total` — the finer tier under
@@ -57,5 +92,5 @@ See [table and session](/api/table-session.md).
 
 # Citations
 
-[1] `pkcore` CHANGELOG, versions 0.10.0 and 0.11.0
+[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.25.1
 [2] `CHANGELOG.md` in this repository, `## [0.11.0]` section
