@@ -39,7 +39,7 @@ PyPI. See [release](/operations/release.md) and
 
 `pkcore.py`'s own version always equals the `pkcore` version it wraps. This is a
 hard project rule — see [version lockstep](/decisions/version-lockstep.md).
-Current: **0.11.0**.
+Current: **0.25.1**.
 
 # Where things live
 

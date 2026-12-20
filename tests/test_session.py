@@ -112,6 +112,30 @@ class TestPokerSession:
         session = self._heads_up()
         assert session.count_funded() == 2
 
+    # ── pkcore 0.25 (EPIC-124a): the session moves the button ───────────
+
+    def test_advance_button_between_hands_moves_first_to_act(self):
+        # Heads-up, the button acts first preflop, so moving the button
+        # changes who acts first in the next hand.
+        from pkcore import PlayerAction
+        session = self._heads_up()
+        session.start_hand()
+        first = session.next_actor()
+        session.apply_action(first, PlayerAction.fold())
+        session.end_hand()
+
+        session.advance_button()
+
+        session.start_hand()
+        assert session.next_actor() != first
+
+    def test_advance_button_during_hand_raises(self):
+        session = self._heads_up()
+        session.start_hand()
+        with pytest.raises(ValueError):
+            session.advance_button()
+        assert session.is_hand_in_progress()
+
     def test_apply_action_fold_ends_hand(self):
         from pkcore import PlayerAction
         session = self._heads_up()
