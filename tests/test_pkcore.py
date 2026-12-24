@@ -1172,8 +1172,7 @@ class TestSolverRepeatable:
     # pkcore 0.20.9: the solver walks hands in a fixed order, so the same
     # config gives the same numbers on every run.
     def test_same_config_gives_same_exploitability(self):
-        from pkcore import Board, Combos
-        from pkcore._pkcore import Solver, SolverConfig  # not re-exported yet
+        from pkcore import Board, Combos, Solver, SolverConfig
 
         def run():
             config = SolverConfig(
@@ -1184,3 +1183,61 @@ class TestSolverRepeatable:
             return [solver.iterate() for _ in range(3)]
 
         assert run() == run()
+
+
+class TestSolverStop:
+    # pkcore 0.26.0: solve() stops at a target. Before, it ran to the cap.
+    @staticmethod
+    def config(**settings):
+        from pkcore import Board, Combos, SolverConfig
+
+        return SolverConfig(
+            Combos.parse("KK+"), Combos.parse("AKs"),
+            Board.parse("2h 3d 4c 5s 6h"), 1000, 200, **settings,
+        )
+
+    def test_defaults(self):
+        config = self.config()
+        assert config.max_iterations == 10_000
+        assert config.target_exploitability == 0.1
+
+    def test_default_solve_stops_at_the_target(self):
+        from pkcore import Solver, SolverResult
+
+        result = Solver(self.config()).solve()
+        assert isinstance(result, SolverResult)
+        assert result.iterations < 10_000
+        assert result.exploitability <= 0.1
+
+    def test_a_smaller_target_runs_longer(self):
+        from pkcore import Solver
+
+        loose = Solver(self.config()).solve()
+        tight = Solver(self.config(target_exploitability=0.0001)).solve()
+        assert tight.exploitability <= 0.0001
+        assert tight.iterations > loose.iterations
+
+    def test_zero_target_runs_to_max_iterations(self):
+        from pkcore import Solver
+
+        config = self.config(max_iterations=60, target_exploitability=0.0)
+        assert Solver(config).solve().iterations == 60
+
+    @pytest.mark.parametrize("target", [-0.1, float("nan"), float("inf")])
+    def test_a_target_that_makes_no_sense_raises(self, target):
+        with pytest.raises(ValueError):
+            self.config(target_exploitability=target)
+
+    def test_repr_shows_the_stop_settings(self):
+        config = self.config(max_iterations=60, target_exploitability=0.5)
+        assert repr(config) == "SolverConfig(max_iterations=60, target_exploitability=0.5)"
+
+
+class TestRepeatedCard:
+    # pkcore 0.25.4 refuses a card that is in a hand and on the board.
+    def test_repeated_card_gives_no_evaluation(self):
+        game = Game(HoleCards.parse("As Kh 8d Kc"), Board.parse("As 8h 7h 9s 2c"))
+        assert game.flop_eval() is None
+        assert game.turn_eval() is None
+        assert game.turn_nuts_display() == ""
+        assert game.river_display() == ""

@@ -983,14 +983,14 @@ impl Game {
 
     /// Evaluate all players' best hands and win percentages at the flop.
     ///
-    /// Returns None if the board does not have a flop.
+    /// Returns None if the board does not have a flop, or if a card is repeated.
     fn flop_eval(&self) -> Option<FlopEval> {
         PkFlopEval::try_from(self.0.clone()).ok().map(FlopEval)
     }
 
     /// Evaluate all players' best hands, win percentages, and outs at the turn.
     ///
-    /// Returns None if the board does not have a turn card.
+    /// Returns None if the board does not have a turn card, or if a card is repeated.
     fn turn_eval(&self) -> Option<TurnEval> {
         PkTurnEval::try_from(&self.0).ok().map(TurnEval)
     }
@@ -998,7 +998,8 @@ impl Game {
     /// Returns the formatted "Nuts @ Turn" string — all distinct best hands
     /// possible at the turn, sorted by strength.
     ///
-    /// Returns an empty string if the board does not have a turn card.
+    /// Returns an empty string if the board does not have a turn card, or if a
+    /// card is repeated.
     fn turn_nuts_display(&self) -> String {
         format!("{}", self.0.turn_the_nuts().to_evals())
     }
@@ -1032,7 +1033,8 @@ impl Game {
     /// Returns the formatted river result string showing each player's final
     /// hand and the winner.
     ///
-    /// Returns an empty string if the board does not have a river card.
+    /// Returns an empty string if the board does not have a river card, or if a
+    /// card is repeated.
     fn river_display(&self) -> String {
         match self.0.river_case_eval() {
             Err(_) => String::new(),
@@ -3475,6 +3477,7 @@ impl BetSizings {
 ///     >>> villain = Combos.parse("AKs,AKo")
 ///     >>> board = Board.parse("2h 3d 4c 5s 6h")
 ///     >>> config = SolverConfig(hero, villain, board, 1000, 200)
+///     >>> exact = SolverConfig(hero, villain, board, 1000, 200, target_exploitability=0.01)
 #[pyclass(from_py_object, name = "SolverConfig")]
 #[derive(Clone)]
 pub struct SolverConfig(PkSolverConfig);
@@ -3482,25 +3485,62 @@ pub struct SolverConfig(PkSolverConfig);
 #[pymethods]
 impl SolverConfig {
     /// Create a SolverConfig with hero range, villain range, board, effective stack, and pot.
+    ///
+    /// `Solver.solve()` stops when it reaches `target_exploitability` (chips per
+    /// hand, default 0.1) or `max_iterations` (default 10000), whichever comes
+    /// first. A target of 0.0 turns the early stop off.
+    ///
+    /// Raises ValueError if the target is negative or not a finite number.
     #[new]
+    #[pyo3(signature = (hero_range, villain_range, board, effective_stack, pot, *, max_iterations=None, target_exploitability=None))]
     fn new(
         hero_range: &Combos,
         villain_range: &Combos,
         board: &Board,
         effective_stack: u64,
         pot: u64,
-    ) -> Self {
-        SolverConfig(PkSolverConfig::new(
+        max_iterations: Option<usize>,
+        target_exploitability: Option<f64>,
+    ) -> PyResult<Self> {
+        let mut config = PkSolverConfig::new(
             hero_range.0.clone(),
             villain_range.0.clone(),
             board.0,
             effective_stack,
             pot,
-        ))
+        );
+        if let Some(iterations) = max_iterations {
+            config = config.with_max_iterations(iterations);
+        }
+        if let Some(target) = target_exploitability {
+            if !target.is_finite() || target < 0.0 {
+                return Err(PyValueError::new_err(
+                    "target_exploitability must be a finite number, 0.0 or more",
+                ));
+            }
+            config = config.with_target_exploitability(target);
+        }
+        Ok(SolverConfig(config))
+    }
+
+    /// The most iterations `Solver.solve()` runs.
+    #[getter]
+    fn max_iterations(&self) -> usize {
+        self.0.max_iterations
+    }
+
+    /// `Solver.solve()` stops at or below this many chips per hand. 0.0 means
+    /// no early stop.
+    #[getter]
+    fn target_exploitability(&self) -> f64 {
+        self.0.target_exploitability
     }
 
     fn __repr__(&self) -> String {
-        "SolverConfig(...)".to_string()
+        format!(
+            "SolverConfig(max_iterations={}, target_exploitability={})",
+            self.0.max_iterations, self.0.target_exploitability
+        )
     }
 }
 
@@ -3558,7 +3598,7 @@ impl SolverResult {
         self.0.iterations
     }
 
-    /// Final exploitability (milli-big-blinds per hand).
+    /// Final exploitability, in chips per hand.
     #[getter]
     fn exploitability(&self) -> f64 {
         self.0.exploitability
@@ -3597,12 +3637,14 @@ impl Solver {
         Solver(PkSolver::new(config.0))
     }
 
-    /// Run one CFR iteration. Returns the exploitability estimate.
+    /// Run one CFR iteration. Returns the first player's average result over all
+    /// hand pairs, in chips. This is not the exploitability: `solve()` gives that.
     fn iterate(&mut self) -> f64 {
         self.0.iterate()
     }
 
-    /// Run until convergence or max iterations and return the result.
+    /// Run until the config's target exploitability or max iterations, whichever
+    /// comes first, and return the result.
     fn solve(&mut self) -> SolverResult {
         SolverResult(self.0.solve())
     }

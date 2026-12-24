@@ -1,9 +1,9 @@
 ---
 type: Playbook
 title: Upgrading the pkcore dependency
-description: What to check when bumping pkcore, plus the records of the 0.11.0 and 0.25.1 upgrades.
+description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1 and 0.26.0 upgrades.
 tags: [upgrade, dependency, pkcore, changelog]
-timestamp: 2026-12-20T00:00:00Z
+timestamp: 2026-12-24T00:00:00Z
 ---
 
 # The checklist
@@ -26,6 +26,21 @@ A green build is **not** sufficient evidence that an upgrade is safe. Upstream
 
 Then run `make ayce` and record the result in `CHANGELOG.md` under a heading
 named for the new version — see [the changelog rule](/decisions/changelog-heading.md).
+
+# Record: 0.25.1 → 0.26.0
+
+No compile breaks.
+
+| Upstream change | Effect here |
+|---|---|
+| `Solver::solve` stops at `target_exploitability` (0.26.0) | **Reaches us, silently.** A default solve can stop long before 10,000 iterations. `SolverConfig` now takes the target and the cap. Pinned by `TestSolverStop`. |
+| `Game` refuses a repeated card (0.25.4) | **Reaches us**: `None` or an empty string from four `Game` methods. Pinned by `TestRepeatedCard`. |
+| New `SolverConfig` / `BetSizings` fields, `Action::AllIn`, two `SolverError` cases (0.26.0) | None. This wrapper uses constructors and matches none of them. |
+| `games::extensive`, Leduc, `tabular` solvers, subgame files (0.26.0) | None. Not wrapped. |
+
+**Found, not fixed:** `SolverConfig` has no way to take `BetSizings`, so a
+Python solve always uses half pot and pot. `BetSize`, `BetSizings` and
+`ActionFrequencies` are not re-exported.
 
 # Record: 0.11.0 → 0.25.1
 
@@ -54,8 +69,8 @@ the `persistence` feature in `0.15.0`; `Cargo.toml` now asks for it.
 `PlayerWinsMainPot`, `PlayerWinsSidePot`, `NotEnoughCards`, `TooManyCards`,
 `DeckPassesAudit`.
 
-**Found, not fixed:** `Solver`, `SolverConfig` and `SolverResult` are built
-into `pkcore._pkcore` but not re-exported from `pkcore/__init__.py`, although
+**Found then, fixed in 0.26.0:** `Solver`, `SolverConfig` and `SolverResult` are built
+into `pkcore._pkcore` but were not re-exported from `pkcore/__init__.py`, although
 their docstrings say `from pkcore import Solver`.
 
 # Record: 0.8.0 → 0.11.0
@@ -92,5 +107,5 @@ See [table and session](/api/table-session.md).
 
 # Citations
 
-[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.25.1
+[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.26.0
 [2] `CHANGELOG.md` in this repository, `## [0.11.0]` section

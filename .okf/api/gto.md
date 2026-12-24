@@ -27,7 +27,7 @@ timestamp: 2026-08-30T00:00:00Z
 
 | Class | Role |
 |---|---|
-| `SolverConfig` | Solver parameters. |
+| `SolverConfig` | Solver parameters. `max_iterations` and `target_exploitability` (chips per hand) say when `solve()` stops. |
 | `BetSize`, `BetSizings` | The action abstraction. |
 | `Solver` | Runs the solve. |
 | `SolverResult` | The output. |

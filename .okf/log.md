@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-24
+* **Update**: Recorded the `pkcore` 0.25.1 → 0.26.0 upgrade in [pkcore upgrades](/decisions/pkcore-upgrades.md). Added the two stop settings to [the solver](/api/gto.md).
+
 ## 2026-12-20
 * **Update**: Recorded the `pkcore` 0.11.0 → 0.25.1 upgrade and its silent-change audit in [pkcore upgrades](/decisions/pkcore-upgrades.md). Noted `PokerSession.advance_button()` and the full `TableAction.kind()` names in [table and session](/api/table-session.md).
 

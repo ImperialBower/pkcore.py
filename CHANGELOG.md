@@ -6,6 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The crate version is kept in lockstep with the underlying `pkcore` dependency.
 
+## [0.26.0] - 2026-12-24
+
+### Changed
+
+- **Upgraded `pkcore` from `0.25.1` to `0.26.0`.**
+- **`Solver.solve()` can stop early.** It now stops when exploitability is 0.1
+  chips per hand or less. Before, it always ran 10,000 iterations. To get the
+  old behaviour, pass `target_exploitability=0.0` to `SolverConfig`.
+- **A repeated card is refused.** If a card is in a hand and on the board,
+  `Game.flop_eval()` and `Game.turn_eval()` return `None`, and
+  `Game.turn_nuts_display()` and `Game.river_display()` return an empty string.
+  Before, they gave odds for a deal that cannot happen.
+
+### Added
+
+- **`SolverConfig` takes `max_iterations` and `target_exploitability`**, by
+  keyword, and has a getter for each. A target that is negative or not finite
+  raises `ValueError`.
+- **`Solver`, `SolverConfig` and `SolverResult` can be imported from `pkcore`.**
+  Their docs already said so, but only `pkcore._pkcore` had them.
+
+### Fixed
+
+- The docs of `SolverResult.exploitability` gave the wrong unit. It is chips per
+  hand, not milli-big-blinds.
+- The docs of `Solver.iterate()` said that it returns the exploitability. It
+  returns the first player's average result, in chips.
+
 ## [0.25.1] - 2026-12-20
 
 ### Changed

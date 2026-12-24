@@ -236,6 +236,26 @@ print(game.turn_nuts_display())  # best hands possible at the turn
 print(game.river_display())      # final result with winner
 ```
 
+### `Solver`
+
+Finds a near-perfect strategy for a river spot.
+
+```python
+from pkcore import Board, Combos, Solver, SolverConfig
+
+config = SolverConfig(
+    Combos.parse("KK+"), Combos.parse("AKs"),
+    Board.parse("2h 3d 4c 5s 6h"),
+    1000,                          # effective stack, in chips
+    200,                           # pot, in chips
+    max_iterations=20_000,         # default 10_000
+    target_exploitability=0.01,    # stop here, in chips per hand. Default 0.1; 0.0 = never stop early
+)
+result = Solver(config).solve()
+result.iterations        # how many it ran
+result.exploitability    # how far from perfect play, in chips per hand
+```
+
 ### `CaseEvals`
 
 The result of `game.turn_case_evals()`. Contains one evaluation per possible river card (typically 44–46 entries depending on how many cards are already accounted for).
