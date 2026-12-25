@@ -16,7 +16,7 @@ The workflow builds in parallel, then publishes once:
 | Job | Targets |
 |---|---|
 | `linux` | `x86_64`, `aarch64` (manylinux auto) |
-| `macos` | `x86_64`, `aarch64` |
+| `macos` | `universal2` (one wheel for `x86_64` and `aarch64`) |
 | `windows` | `x86_64` |
 | `sdist` | source distribution |
 | `publish` | needs all four; downloads `wheels-*` artifacts and uploads |
