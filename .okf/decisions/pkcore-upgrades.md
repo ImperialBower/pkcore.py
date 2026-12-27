@@ -24,6 +24,10 @@ A green build is **not** sufficient evidence that an upgrade is safe. Upstream
 6. **New APIs** — note what is now available but unwrapped, so the gap is
    visible instead of forgotten.
 
+To take a new patch with no change to `Cargo.toml`, run `cargo update -p pkcore`.
+`Cargo.lock` is committed, so nothing else brings one in. The checklist applies
+to a patch too: 0.26.1 changed results.
+
 Then run `make ayce` and record the result in `CHANGELOG.md` under a heading
 named for the new version — see [the changelog rule](/decisions/changelog-heading.md).
 

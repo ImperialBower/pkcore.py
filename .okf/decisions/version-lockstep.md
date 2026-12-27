@@ -32,20 +32,24 @@ Until 0.26.0 the whole version had to match, patch included. That broke down on
 already on PyPI, and the rule gave no free number without a `pkcore` bump.
 
 The full match also promised more than it delivered. The requirement
-`pkcore = "0.27.1"` accepts any later `0.27.x`, and `Cargo.lock` is not committed, so a
-build takes the newest `pkcore` patch whatever this package's version says.
+`pkcore = "0.27.1"` accepts any later `0.27.x`, and `Cargo.lock` was not
+committed then, so a build took the newest `pkcore` patch whatever this package's
+version said.
 
 # Consequences
 
 - **Patch numbers do not correspond.** `pkcore.py` 0.27.0 wraps `pkcore`
   0.27.1 or later.
+- **`Cargo.lock` is committed, and it is the record of which `pkcore` a release
+  has.** CI and the wheel builds use `--locked`, so they fail if it is out of
+  date. A new `pkcore` patch comes in only with `cargo update -p pkcore`.
 - **A breaking change made only here has no minor number of its own.** It waits
   for the next `pkcore` minor.
 - Minor versions here are **not contiguous**. This repo has jumped 0.2.1 → 0.7.0
   and 0.9.0 → 0.11.0, because it follows upstream.
 - `pyproject.toml` uses `dynamic = ["version"]`, so maturin reads the version
   out of `Cargo.toml`. There is exactly one place to edit.
-- A bump touches `Cargo.toml` `[package] version`, the `pkcore` dependency if
+- A bump touches `Cargo.toml` `[package] version`, `Cargo.lock` (via a build), the `pkcore` dependency if
   that is what changed, and `CHANGELOG.md`'s newest heading — see
   [the changelog rule](/decisions/changelog-heading.md).
 
@@ -53,7 +57,7 @@ build takes the newest `pkcore` patch whatever this package's version says.
 
 ```bash
 # 1. edit the version in Cargo.toml (and the pkcore dependency, if it changed)
-# 2. rebuild and check the API
+# 2. rebuild, which also updates Cargo.lock, and check the API
 make build && make test
 # 3. write the CHANGELOG heading as ## [<version>] - <YYYY-MM-DD>
 ```

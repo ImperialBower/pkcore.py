@@ -44,6 +44,9 @@ version is this package's own.
   still match `pkcore`, so `0.27.x` wraps `pkcore` `0.27.x`. The patch numbers no
   longer have to match, so a fix here does not need a `pkcore` release.
 
+- **Releases are built from a committed `Cargo.lock`.** Before, each build took
+  the newest `pkcore` patch, so results could change with no entry here.
+
 ### Fixed
 
 - **Ten classes can be imported from `pkcore`:** `ActionFrequencies`, `BetSize`,
