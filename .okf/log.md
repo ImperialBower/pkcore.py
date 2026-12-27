@@ -1,5 +1,9 @@
 # Update Log
 
+## 2026-12-27
+* **Update**: Loosened [version lockstep](/decisions/version-lockstep.md) from the full version to major.minor, so this package owns its patch number. Updated [project](/project.md) and [the changelog rule](/decisions/changelog-heading.md) to match.
+* **Update**: Recorded the `pkcore` 0.26.0 → 0.27.1 upgrade in [pkcore upgrades](/decisions/pkcore-upgrades.md). Added `StrategyNode`, `bet_sizings` and `EquityRequest` to [GTO and solving](/api/gto.md), `start_hand_with_deck` to [table and session](/api/table-session.md), and two files to [the module map](/architecture/module-map.md).
+
 ## 2026-12-24
 * **Update**: Recorded the `pkcore` 0.25.1 → 0.26.0 upgrade in [pkcore upgrades](/decisions/pkcore-upgrades.md). Added the two stop settings to [the solver](/api/gto.md).
 

@@ -3,7 +3,7 @@ type: Decision
 title: The changelog heading is the version, never Unreleased
 description: A version bump writes its own CHANGELOG heading in the same change; this repository keeps no Unreleased section.
 tags: [changelog, versioning, policy, release]
-timestamp: 2026-08-30T00:00:00Z
+timestamp: 2026-12-27T00:00:00Z
 ---
 
 # The rule
@@ -28,9 +28,9 @@ taggable as-is.
 
 This is a deliberate departure from the Keep a Changelog convention, which does
 keep an `[Unreleased]` section. That convention assumes the version number is
-unknown until release. Here it is not: [version lockstep](/decisions/version-lockstep.md)
-means the number is decided the moment the `pkcore` dependency is chosen, so
-there is nothing to defer.
+unknown until release. Here it is not: under [version lockstep](/decisions/version-lockstep.md)
+the number is either `pkcore`'s new major.minor with patch 0, or the next patch,
+so there is nothing to defer.
 
 # What this means in practice
 

@@ -1,51 +1,62 @@
 ---
 type: Decision
-title: Version lockstep with pkcore
-description: pkcore.py's own version always equals the pkcore version it wraps — a hard project rule.
+title: Major.minor lockstep with pkcore
+description: pkcore.py's major and minor version match the pkcore version it wraps; the patch number is its own.
 tags: [versioning, policy, semver]
-timestamp: 2026-08-30T00:00:00Z
+timestamp: 2026-12-27T00:00:00Z
 ---
 
 # The rule
 
-> `pkcore.py`'s version in `Cargo.toml` must always match the `pkcore` dependency
-> version. When `pkcore` is bumped, bump `pkcore.py`'s own `version` field to the
-> same value in the same change.
+> `pkcore.py`'s major and minor version in `Cargo.toml` must always match the
+> `pkcore` dependency's. The patch number belongs to this repository and does not
+> have to match.
+>
+> - When `pkcore`'s major or minor changes, set `pkcore.py`'s `version` to
+>   `<major>.<minor>.0` in the same change.
+> - For anything else that ships (a fix here, a dependency update, a `pkcore`
+>   patch), bump only this repository's patch number if the current version is
+>   already released.
 
-This is recorded in the repository's `CLAUDE.md` and is not negotiable per
-change.
+This is recorded in the repository's `CLAUDE.md`.
 
 # Why
 
 The package is a **pure binding layer** — it adds no poker behaviour of its own
-([binding layer](/architecture/binding-layer.md)). So its own semver has nothing
-independent to describe. Matching the upstream version makes one question
-answerable from the version string alone: *which pkcore am I actually talking
-to?*
+([binding layer](/architecture/binding-layer.md)). Matching major.minor lets the
+version string alone say which `pkcore` line it wraps: `0.27.x` here is `pkcore`
+`0.27.x`.
 
-The cost is that this package cannot express its own patch releases. A
-binding-only fix has to wait for, or borrow, an upstream number. That trade has
-been accepted.
+Until 0.26.0 the whole version had to match, patch included. That broke down on
+2026-12-27: two security advisories against `pyo3` needed a fix here, 0.26.0 was
+already on PyPI, and the rule gave no free number without a `pkcore` bump.
+
+The full match also promised more than it delivered. The requirement
+`pkcore = "0.27.1"` accepts any later `0.27.x`, and `Cargo.lock` is not committed, so a
+build takes the newest `pkcore` patch whatever this package's version says.
 
 # Consequences
 
-- Version numbers here are **not contiguous**. This repo has jumped 0.2.1 → 0.7.0
-  and 0.9.0 → 0.11.0, because it follows upstream rather than counting its own
-  releases.
+- **Patch numbers do not correspond.** `pkcore.py` 0.27.0 wraps `pkcore`
+  0.27.1 or later.
+- **A breaking change made only here has no minor number of its own.** It waits
+  for the next `pkcore` minor.
+- Minor versions here are **not contiguous**. This repo has jumped 0.2.1 → 0.7.0
+  and 0.9.0 → 0.11.0, because it follows upstream.
 - `pyproject.toml` uses `dynamic = ["version"]`, so maturin reads the version
   out of `Cargo.toml`. There is exactly one place to edit.
-- A bump touches: `Cargo.toml` `[package] version`, `Cargo.toml` `pkcore`
-  dependency, `Cargo.lock` (via a build), and `CHANGELOG.md`'s newest heading —
-  see [the changelog rule](/decisions/changelog-heading.md).
+- A bump touches `Cargo.toml` `[package] version`, the `pkcore` dependency if
+  that is what changed, and `CHANGELOG.md`'s newest heading — see
+  [the changelog rule](/decisions/changelog-heading.md).
 
 # How to bump
 
 ```bash
-# 1. edit both version strings in Cargo.toml
-# 2. rebuild so Cargo.lock updates and the API is checked
+# 1. edit the version in Cargo.toml (and the pkcore dependency, if it changed)
+# 2. rebuild and check the API
 make build && make test
 # 3. write the CHANGELOG heading as ## [<version>] - <YYYY-MM-DD>
 ```
 
-See [pkcore upgrades](/decisions/pkcore-upgrades.md) for what to check while
-doing it, and [release](/operations/release.md) for shipping it.
+See [pkcore upgrades](/decisions/pkcore-upgrades.md) for what to check when
+`pkcore` changes, and [release](/operations/release.md) for shipping it.

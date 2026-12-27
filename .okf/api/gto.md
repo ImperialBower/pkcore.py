@@ -3,7 +3,7 @@ type: API Surface
 title: GTO, ranges and solving
 description: Combo and range types, pot odds and EV, the Solver, and the Kuhn poker CFR toy.
 tags: [api, gto, solver, cfr]
-timestamp: 2026-08-30T00:00:00Z
+timestamp: 2026-12-27T00:00:00Z
 ---
 
 # Ranges and combos
@@ -27,11 +27,24 @@ timestamp: 2026-08-30T00:00:00Z
 
 | Class | Role |
 |---|---|
-| `SolverConfig` | Solver parameters. `max_iterations` and `target_exploitability` (chips per hand) say when `solve()` stops. |
-| `BetSize`, `BetSizings` | The action abstraction. |
+| `SolverConfig` | Solver parameters. `max_iterations` and `target_exploitability` (chips per hand) say when `solve()` stops. `bet_sizings` says which bets are allowed. |
+| `BetSize`, `BetSizings` | The action abstraction. The solver plays the river, so only the river sizes count. |
 | `Solver` | Runs the solve. |
-| `SolverResult` | The output. |
+| `SolverResult` | The output. `root()` gives the strategy. |
+| `StrategyNode` | One decision: `player`, `pot`, `actions`, `hands()`, `strategy(hand)`, and `child(index)` for the next one. |
 | `ActionFrequencies` | Per-action mixed-strategy frequencies. |
+
+The hero is out of position and acts first. pkcore keeps the solver's tree
+private, so `StrategyNode` builds it again from the same config. That is safe
+only because the build is deterministic and the node ids agree.
+
+# Equity for several players
+
+| Class | Role |
+|---|---|
+| `EquityRequest` | 2 to 10 players, each a `Two`, a `Combos` or `None` (unknown). Takes `board`, `dead` and `seed`. |
+| `EquityReport` | The answer: `players`, `method` (`Exact` or `MonteCarlo`), `samples`. |
+| `PlayerEquity` | One player's `equity`, `win` and `tie`, from 0.0 to 1.0. |
 
 # Kuhn poker
 

@@ -196,3 +196,50 @@ class TestPokerSession:
         snap2 = session.forced_at_hand_start()
         assert snap1.small_blind == snap2.small_blind == 50
         assert snap1.big_blind == snap2.big_blind == 100
+
+
+class TestStartHandWithDeck:
+    @staticmethod
+    def session():
+        from pkcore import ForcedBets, PokerSession
+
+        return PokerSession.heads_up(ForcedBets(50, 100))
+
+    def test_the_deck_is_dealt_in_order(self):
+        from pkcore import Cards
+
+        def run():
+            session = self.session()
+            session.start_hand_with_deck(Cards.deck())
+            assert session.hand_number == 1
+            while session.next_step().kind() != "HandComplete":
+                seat = session.next_actor()
+                if seat is None:
+                    continue
+                try:
+                    session.apply_action(seat, PlayerAction.check())
+                except ValueError:
+                    session.apply_action(seat, PlayerAction.call())
+            (win,) = session.end_hand().to_list()
+            assert win.equity.chips == 200
+            return repr(win.equity.seats), repr(win.hand_rank)
+
+        # Seat 1 is dealt A♠ Q♠, seat 0 K♠ J♠, and the board is all spades.
+        assert run() == (
+            "Seatbit(0b0000000000000010)",
+            "HandRank(value=551, class=AceHighFlush)",
+        )
+
+    def test_a_short_deck_raises(self):
+        from pkcore import Cards
+
+        with pytest.raises(ValueError):
+            self.session().start_hand_with_deck(Cards.parse("As Kh"))
+
+    def test_refused_during_a_hand(self):
+        from pkcore import Cards
+
+        session = self.session()
+        session.start_hand()
+        with pytest.raises(ValueError):
+            session.start_hand_with_deck(Cards.deck())
