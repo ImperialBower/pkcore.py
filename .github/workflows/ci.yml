@@ -37,7 +37,7 @@ jobs:
         run: .venv/bin/pip install maturin pytest
 
       - name: Build and install wheel
-        run: .venv/bin/maturin develop
+        run: .venv/bin/maturin develop --locked
 
       - name: Run tests
         run: .venv/bin/pytest

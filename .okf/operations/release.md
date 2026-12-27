@@ -3,7 +3,7 @@ type: Playbook
 title: Release and publishing
 description: A pushed v-tag drives the PyPI publish; make release is the gate that checks the preconditions.
 tags: [release, ci, pypi, maturin]
-timestamp: 2026-08-30T00:00:00Z
+timestamp: 2026-12-27T00:00:00Z
 ---
 
 # The mechanism
@@ -20,6 +20,10 @@ The workflow builds in parallel, then publishes once:
 | `windows` | `x86_64` |
 | `sdist` | source distribution |
 | `publish` | needs all four; downloads `wheels-*` artifacts and uploads |
+
+The wheel jobs build with `--locked`, so they use the versions in the committed
+`Cargo.lock` and fail if it is out of date. The `sdist` job has no such option,
+but the file is in the source distribution.
 
 Publishing uses **PyPI trusted publishing** — `permissions: id-token: write` and
 the `pypi` GitHub environment. There is no API token stored in the repository.
@@ -49,7 +53,7 @@ Only then does it create the annotated tag and push it to `origin`.
 # CI on every change
 
 `.github/workflows/ci.yml` runs on pushes and PRs against `main`: Python 3.13,
-stable Rust, cached `~/.cargo` and `target/`, then `maturin develop` and
+stable Rust, cached `~/.cargo` and `target/`, then `maturin develop --locked` and
 `pytest`. It mirrors `make test`.
 
 Note the gap: `pyproject.toml` declares `requires-python = ">=3.8"`, but CI only
