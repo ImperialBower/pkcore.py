@@ -7,7 +7,7 @@ and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 The major and minor version match the underlying `pkcore` dependency; the patch
 version is this package's own.
 
-## [0.26.1] - 2026-12-27
+## [0.27.0] - 2026-12-27
 
 ### Security
 
@@ -15,11 +15,41 @@ version is this package's own.
   the `PyList` and `PyTuple` iterators (GHSA-36hh-v3qg-5jq4) and a missing `Sync`
   bound on `PyCFunction::new_closure` (GHSA-chgr-c6px-7xpp).
 
+### Added
+
+- **`SolverResult.root()` gives the strategy.** It returns a `StrategyNode`: who
+  acts, the pot, the actions, and how often each hand takes each action. Follow
+  `child(index)` to the next decision. Before, a solve only said how close to
+  perfect play it was.
+- **`SolverConfig` takes `bet_sizings`,** by keyword. Before, a `BetSizings` had
+  no effect and every solve used half pot and pot. `BetSizings.uniform()` and
+  `BetSizings.new()` also take `all_in=True`.
+- **`EquityRequest` works out equity for 2 to 10 players.** Each player is a
+  hand, a range or unknown. It takes a board, dead cards and a seed, and returns
+  an `EquityReport` with one `PlayerEquity` per player.
+- **`PokerSession.start_hand_with_deck()`** deals from a deck in the order given,
+  so a hand can be repeated.
+- **`WinLoseDraw(wins, losses, draws=0)`.** The docs of `Ev` already used it, but
+  it did not exist.
+
 ### Changed
 
+- **Upgraded `pkcore` from `0.26.0` to `0.27.1`.** These results change:
+  - `Ev` counts a draw as half of the pot. Before, it counted as zero.
+  - `Versus.combined_odds_at_turn()`, and `RangeEquity` on a turn board, use the
+    turn card. Before, they returned flop odds.
+  - `Dealer.start_hand()` leaves out players with no chips. Before, they got
+    cards and could owe a blind.
 - **The patch version is now this package's own.** The major and minor numbers
-  still match `pkcore`, so `0.26.x` wraps `pkcore` `0.26.x`. The patch numbers no
+  still match `pkcore`, so `0.27.x` wraps `pkcore` `0.27.x`. The patch numbers no
   longer have to match, so a fix here does not need a `pkcore` release.
+
+### Fixed
+
+- **Ten classes can be imported from `pkcore`:** `ActionFrequencies`, `BetSize`,
+  `BetSizings`, `DealEval`, `Ev`, `Percentage`, `PotOdds`, `RangeEquity`, `Ranks`
+  and `RiverEval`. Their docs already said so, but only `pkcore._pkcore` had
+  them. A test now checks that every class is exported.
 
 ## [0.26.0] - 2026-12-24
 

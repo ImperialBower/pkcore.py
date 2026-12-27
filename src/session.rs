@@ -1,7 +1,7 @@
 //! Bindings for pkcore's `casino::session` module.
 
 use crate::table_no_cell::TableNoCell;
-use crate::{to_py_err, ForcedBets, Winnings};
+use crate::{to_py_err, Cards, ForcedBets, Winnings};
 use pkcore::casino::action::PlayerAction as PkPlayerAction;
 use pkcore::casino::session::PokerSession as PkPokerSession;
 use pkcore::casino::session::SessionStep as PkSessionStep;
@@ -169,6 +169,16 @@ impl PokerSession {
 
     fn start_hand(&mut self) -> PyResult<()> {
         self.0.start_hand().map_err(to_py_err)
+    }
+
+    /// Starts a hand with `deck` in the order given, with no shuffle, so that
+    /// the same deck gives the same hand every time.
+    ///
+    /// Raises `ValueError` if `deck` does not have 52 cards, or during a hand.
+    fn start_hand_with_deck(&mut self, deck: &Cards) -> PyResult<()> {
+        self.0
+            .start_hand_with_deck(deck.0.clone())
+            .map_err(to_py_err)
     }
 
     fn end_hand(&mut self) -> PyResult<Winnings> {

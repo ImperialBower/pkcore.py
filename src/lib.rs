@@ -59,9 +59,11 @@ use std::hash::{Hash, Hasher};
 use std::str::FromStr;
 
 mod bot;
+mod equity;
 mod hand_history;
 mod session;
 mod stats;
+mod strategy;
 mod table_no_cell;
 
 pub(crate) fn to_py_err(e: impl std::fmt::Display) -> PyErr {
@@ -1583,6 +1585,17 @@ pub struct WinLoseDraw(PkWinLoseDraw);
 
 #[pymethods]
 impl WinLoseDraw {
+    /// Create a tally from the number of wins, losses and draws.
+    #[new]
+    #[pyo3(signature = (wins, losses, draws=0))]
+    fn new(wins: u64, losses: u64, draws: u64) -> Self {
+        WinLoseDraw(PkWinLoseDraw {
+            wins,
+            losses,
+            draws,
+        })
+    }
+
     /// Total number of outcomes (wins + losses + draws).
     fn total(&self) -> u64 {
         self.0.total()
@@ -3101,7 +3114,8 @@ impl Ev {
         self.0.as_chips()
     }
 
-    /// The signed EV numerator: wins × pot - losses × call.
+    /// The signed EV numerator: wins × pot - losses × call + draws × (pot - call) / 2.
+    /// An odd number of half chips is rounded toward zero.
     fn numerator(&self) -> i64 {
         self.0.numerator()
     }
@@ -3436,28 +3450,32 @@ impl BetSize {
 /// Examples:
 ///     >>> from pkcore import BetSizings, BetSize
 ///     >>> bs = BetSizings.uniform([BetSize.half_pot(), BetSize.pot()])
+///     >>> shove = BetSizings.uniform([BetSize.half_pot()], all_in=True)
 #[pyclass(skip_from_py_object, name = "BetSizings")]
-#[allow(dead_code)]
 pub struct BetSizings(PkBetSizings);
 
 #[pymethods]
 impl BetSizings {
-    /// Create BetSizings with the same sizes on all streets.
+    /// Create BetSizings with the same sizes on all streets. `all_in` also
+    /// offers a bet of every chip that is left.
     #[staticmethod]
-    fn uniform(sizes: Vec<BetSize>) -> Self {
-        BetSizings(PkBetSizings::uniform(
-            sizes.into_iter().map(|b| b.0).collect(),
-        ))
+    #[pyo3(signature = (sizes, *, all_in=false))]
+    fn uniform(sizes: Vec<BetSize>, all_in: bool) -> Self {
+        let sizes = sizes.into_iter().map(|b| b.0).collect();
+        BetSizings(PkBetSizings::uniform(sizes).with_all_in(all_in))
     }
 
-    /// Create BetSizings with different sizes per street.
+    /// Create BetSizings with different sizes per street. `all_in` also offers
+    /// a bet of every chip that is left.
     #[staticmethod]
-    fn new(flop: Vec<BetSize>, turn: Vec<BetSize>, river: Vec<BetSize>) -> Self {
-        BetSizings(PkBetSizings::new(
+    #[pyo3(signature = (flop, turn, river, *, all_in=false))]
+    fn new(flop: Vec<BetSize>, turn: Vec<BetSize>, river: Vec<BetSize>, all_in: bool) -> Self {
+        let sizings = PkBetSizings::new(
             flop.into_iter().map(|b| b.0).collect(),
             turn.into_iter().map(|b| b.0).collect(),
             river.into_iter().map(|b| b.0).collect(),
-        ))
+        );
+        BetSizings(sizings.with_all_in(all_in))
     }
 
     fn __repr__(&self) -> String {
@@ -3490,9 +3508,13 @@ impl SolverConfig {
     /// hand, default 0.1) or `max_iterations` (default 10000), whichever comes
     /// first. A target of 0.0 turns the early stop off.
     ///
+    /// `bet_sizings` says which bets the players can make. The solver plays the
+    /// river, so only the river sizes count. The default is half pot and pot.
+    ///
     /// Raises ValueError if the target is negative or not a finite number.
     #[new]
-    #[pyo3(signature = (hero_range, villain_range, board, effective_stack, pot, *, max_iterations=None, target_exploitability=None))]
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (hero_range, villain_range, board, effective_stack, pot, *, max_iterations=None, target_exploitability=None, bet_sizings=None))]
     fn new(
         hero_range: &Combos,
         villain_range: &Combos,
@@ -3501,6 +3523,7 @@ impl SolverConfig {
         pot: u64,
         max_iterations: Option<usize>,
         target_exploitability: Option<f64>,
+        bet_sizings: Option<&BetSizings>,
     ) -> PyResult<Self> {
         let mut config = PkSolverConfig::new(
             hero_range.0.clone(),
@@ -3519,6 +3542,9 @@ impl SolverConfig {
                 ));
             }
             config = config.with_target_exploitability(target);
+        }
+        if let Some(sizings) = bet_sizings {
+            config = config.with_bet_sizings(sizings.0.clone());
         }
         Ok(SolverConfig(config))
     }
@@ -3586,28 +3612,38 @@ impl ActionFrequencies {
 // SolverResult
 // ============================================================
 
-/// Output from a completed GTO solve — contains the equilibrium strategy.
+/// Output from a completed GTO solve. `root()` gives the strategy.
 #[pyclass(skip_from_py_object, name = "SolverResult")]
-pub struct SolverResult(pkcore::analysis::gto::solver::SolverResult);
+pub struct SolverResult {
+    iterations: usize,
+    exploitability: f64,
+    root: strategy::StrategyNode,
+}
 
 #[pymethods]
 impl SolverResult {
     /// Number of iterations the solver ran.
     #[getter]
     fn iterations(&self) -> usize {
-        self.0.iterations
+        self.iterations
     }
 
     /// Final exploitability, in chips per hand.
     #[getter]
     fn exploitability(&self) -> f64 {
-        self.0.exploitability
+        self.exploitability
+    }
+
+    /// The first decision of the hand, where the hero acts. Follow
+    /// `StrategyNode.child()` to the decisions after it.
+    fn root(&self) -> strategy::StrategyNode {
+        self.root.share()
     }
 
     fn __repr__(&self) -> String {
         format!(
             "SolverResult(iterations={}, exploitability={:.4})",
-            self.0.iterations, self.0.exploitability
+            self.iterations, self.exploitability
         )
     }
 }
@@ -3645,8 +3681,15 @@ impl Solver {
 
     /// Run until the config's target exploitability or max iterations, whichever
     /// comes first, and return the result.
-    fn solve(&mut self) -> SolverResult {
-        SolverResult(self.0.solve())
+    fn solve(&mut self) -> PyResult<SolverResult> {
+        let result = self.0.solve();
+        let root = strategy::StrategyNode::root(&self.0, result.equilibrium)
+            .ok_or_else(|| PyValueError::new_err("the game tree has no decision"))?;
+        Ok(SolverResult {
+            iterations: result.iterations,
+            exploitability: result.exploitability,
+            root,
+        })
     }
 
     /// Current iteration count.
@@ -4109,6 +4152,8 @@ fn _pkcore(m: &Bound<'_, PyModule>) -> PyResult<()> {
     bot::register(m)?;
     session::register(m)?;
     table_no_cell::register(m)?;
+    strategy::register(m)?;
+    equity::register(m)?;
     Ok(())
 }
 

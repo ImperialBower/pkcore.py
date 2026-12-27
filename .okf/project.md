@@ -39,7 +39,7 @@ PyPI. See [release](/operations/release.md) and
 
 `pkcore.py`'s major and minor version match the `pkcore` version it wraps. The
 patch number is its own — see [version lockstep](/decisions/version-lockstep.md).
-Current: **0.26.1**.
+Current: **0.27.0**.
 
 # Where things live
 
@@ -47,7 +47,7 @@ Current: **0.26.1**.
 |---|---|
 | `src/` | Rust binding code — see [module map](/architecture/module-map.md) |
 | `python/pkcore/__init__.py` | Re-export surface and package docstring |
-| `tests/` | pytest suites (228 tests) |
+| `tests/` | pytest suites (268 tests) |
 | `examples/`, `demo.py` | Runnable demonstrations |
 | `docs/STACK.md` | Why PyO3 + maturin, and the design notes behind them |
 | `Makefile` | Every developer entry point — see [build and test](/operations/build-and-test.md) |

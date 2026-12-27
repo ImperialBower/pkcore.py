@@ -24,21 +24,21 @@ This is recorded in the repository's `CLAUDE.md`.
 
 The package is a **pure binding layer** — it adds no poker behaviour of its own
 ([binding layer](/architecture/binding-layer.md)). Matching major.minor lets the
-version string alone say which `pkcore` line it wraps: `0.26.x` here is `pkcore`
-`0.26.x`.
+version string alone say which `pkcore` line it wraps: `0.27.x` here is `pkcore`
+`0.27.x`.
 
-Until 0.26.0 the whole version had to match, patch included. That broke down in
-0.26.1: two security advisories against `pyo3` needed a fix here, 0.26.0 was
+Until 0.26.0 the whole version had to match, patch included. That broke down on
+2026-12-27: two security advisories against `pyo3` needed a fix here, 0.26.0 was
 already on PyPI, and the rule gave no free number without a `pkcore` bump.
 
 The full match also promised more than it delivered. The requirement
-`pkcore = "0.26.0"` accepts any `0.26.x`, and `Cargo.lock` is not committed, so a
+`pkcore = "0.27.1"` accepts any later `0.27.x`, and `Cargo.lock` is not committed, so a
 build takes the newest `pkcore` patch whatever this package's version says.
 
 # Consequences
 
-- **Patch numbers do not correspond.** `pkcore.py` 0.26.1 does not mean `pkcore`
-  0.26.1.
+- **Patch numbers do not correspond.** `pkcore.py` 0.27.0 wraps `pkcore`
+  0.27.1 or later.
 - **A breaking change made only here has no minor number of its own.** It waits
   for the next `pkcore` minor.
 - Minor versions here are **not contiguous**. This repo has jumped 0.2.1 → 0.7.0

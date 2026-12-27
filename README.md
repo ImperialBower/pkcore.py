@@ -254,6 +254,49 @@ config = SolverConfig(
 result = Solver(config).solve()
 result.iterations        # how many it ran
 result.exploitability    # how far from perfect play, in chips per hand
+
+root = result.root()     # -> StrategyNode: the hero's first decision
+root.actions             # -> ['Check', 'Bet 1/2 pot', 'Bet 1× pot']
+for hand in root.hands():
+    print(hand, root.strategy(hand).to_list())   # how often it takes each action
+
+facing = root.child(1)   # the villain's decision after a half-pot bet
+facing.player            # -> 'villain'
+facing.actions           # -> ['Fold', 'Call']
+facing.child(0)          # -> None: a fold ends the hand
+```
+
+Choose the bets with `bet_sizings`. The default is half pot and pot.
+
+```python
+from pkcore import BetSize, BetSizings
+
+sizings = BetSizings.uniform([BetSize.third_pot(), BetSize.pot()], all_in=True)
+config = SolverConfig(
+    Combos.parse("KK+"), Combos.parse("AKs"),
+    Board.parse("2h 3d 4c 5s 6h"), 1000, 200,
+    bet_sizings=sizings,
+)
+```
+
+### `EquityRequest`
+
+Works out each player's share of the pot, for 2 to 10 players. A player is a
+`Two` (known cards), a `Combos` (a range) or `None` (unknown cards).
+
+```python
+from pkcore import Board, Cards, Combos, EquityRequest, Two
+
+report = EquityRequest(
+    [Two.parse("As Ah"), Combos.parse("QQ+"), None],
+    board=Board.parse("2c 7d 9h"),
+    dead=Cards.parse("Kd"),        # folded or exposed cards
+    seed=1,                        # same estimate every time
+).compute()
+
+report.method                      # 'Exact' if all hands are known, else 'MonteCarlo'
+for player in report.players:
+    print(player.equity, player.win, player.tie)   # 0.0 to 1.0
 ```
 
 ### `CaseEvals`

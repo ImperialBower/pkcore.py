@@ -1,9 +1,9 @@
 ---
 type: Playbook
 title: Upgrading the pkcore dependency
-description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1 and 0.26.0 upgrades.
+description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1, 0.26.0 and 0.27.1 upgrades.
 tags: [upgrade, dependency, pkcore, changelog]
-timestamp: 2026-12-24T00:00:00Z
+timestamp: 2026-12-27T00:00:00Z
 ---
 
 # The checklist
@@ -27,6 +27,22 @@ A green build is **not** sufficient evidence that an upgrade is safe. Upstream
 Then run `make ayce` and record the result in `CHANGELOG.md` under a heading
 named for the new version — see [the changelog rule](/decisions/changelog-heading.md).
 
+# Record: 0.26.0 → 0.27.1
+
+No compile breaks. The changed results come from 0.26.1 and 0.26.2.
+
+| Upstream change | Effect here |
+|---|---|
+| `Ev` counts a draw as half of the pot (0.26.1) | **Reaches us, silently.** Pinned by `TestEv`. |
+| `Versus::combined_odds_at_turn` uses the turn card (0.26.1) | **Reaches us, silently**, and through `RangeEquity`. Pinned by `TestTurnOdds`. |
+| `Dealer::start_hand` leaves out players with no chips (0.26.2) | **Reaches us, silently.** Pinned by `test_dealer_leaves_out_a_player_with_no_chips`. |
+| `EightOrBetter` lows, `Table::act()` blinds (0.26.1) | None. Not wrapped. |
+| Bot fixes (0.26.2, 0.26.3); recorded-hand positions (0.27.1) | None. Bots, stats and hand histories are not wrapped. |
+| `games::extensive::ProfileValue` (0.27.0) | None. Not wrapped. |
+
+**Added here:** `StrategyNode`, `EquityRequest`, `bet_sizings`,
+`start_hand_with_deck` and the `WinLoseDraw` constructor.
+
 # Record: 0.25.1 → 0.26.0
 
 No compile breaks.
@@ -38,9 +54,9 @@ No compile breaks.
 | New `SolverConfig` / `BetSizings` fields, `Action::AllIn`, two `SolverError` cases (0.26.0) | None. This wrapper uses constructors and matches none of them. |
 | `games::extensive`, Leduc, `tabular` solvers, subgame files (0.26.0) | None. Not wrapped. |
 
-**Found, not fixed:** `SolverConfig` has no way to take `BetSizings`, so a
-Python solve always uses half pot and pot. `BetSize`, `BetSizings` and
-`ActionFrequencies` are not re-exported.
+**Found then, fixed in 0.27.0:** `SolverConfig` had no way to take `BetSizings`, so a
+Python solve always used half pot and pot. `BetSize`, `BetSizings` and
+`ActionFrequencies` were not re-exported.
 
 # Record: 0.11.0 → 0.25.1
 
@@ -88,9 +104,8 @@ pass.
 
 # Available upstream, not wrapped here
 
-- `PokerSession::start_hand_with_deck` / `start_hand_with(rng)` and
-  `run_hand_with` — seeded or chosen decks, for deterministic tests.
-- `EquityRequest` / `EquityEngine`, with dead cards and seeded Monte Carlo.
+- `PokerSession::start_hand_with(rng)` and `run_hand_with` — seeded shuffles.
+- `Solver::new_turn` and `new_weighted` — turn spots and weighted ranges.
 - `HandHistory` (`hand-histories`) and the bot stack (`bot-profiles`).
 - `Table::snapshot` / `Table::restore` and `PokerSession::snapshot` /
   `PokerSession::restore` — postcard byte-identical mid-hand save and resume.
@@ -107,5 +122,5 @@ See [table and session](/api/table-session.md).
 
 # Citations
 
-[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.26.0
+[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.27.1
 [2] `CHANGELOG.md` in this repository, `## [0.11.0]` section

@@ -3,7 +3,7 @@ type: API Surface
 title: Table, session and hand lifecycle
 description: Dealer, PokerSession, the NoCell table types, chip settlement, and Pluribus hand logs.
 tags: [api, table, session, lifecycle]
-timestamp: 2026-12-20T00:00:00Z
+timestamp: 2026-12-27T00:00:00Z
 ---
 
 # Two ways to drive a hand
@@ -19,6 +19,9 @@ order. `Dealer` is the one to reach for when you want to control it yourself.
 Between hands, call `PokerSession.advance_button()` to move the button (pkcore
 `0.25`). The session never moves it on its own. It raises `ValueError` during a
 hand, and so does `start_hand()`.
+
+`PokerSession.start_hand_with_deck(cards)` deals a 52-card deck in the order
+given. Use it for tests that need the same hand every time.
 
 `TableAction.kind()` names every event pkcore logs, so `"Other"` means a case
 added upstream after this wrapper was last updated.
