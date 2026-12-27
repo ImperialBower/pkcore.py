@@ -2,9 +2,15 @@
 
 ## Version rule
 
-`pkcore.py`'s version in `Cargo.toml` must always match the `pkcore` dependency
-version. When `pkcore` is bumped, bump `pkcore.py`'s own `version` field to the
-same value in the same change.
+`pkcore.py`'s major and minor version in `Cargo.toml` must always match the
+`pkcore` dependency's. The patch number belongs to this repository and does not
+have to match.
+
+- When `pkcore`'s major or minor changes, set `pkcore.py`'s `version` to
+  `<major>.<minor>.0` in the same change.
+- For anything else that ships (a fix here, a dependency update, a `pkcore`
+  patch), bump only this repository's patch number if the current version is
+  already released.
 
 ## Cross-repository documents
 

@@ -17,4 +17,4 @@ okf_version: '0.1'
 
 * [The binding layer](architecture/binding-layer.md) - every Python class is a newtype over an upstream pkcore type.
 * [Build and test](operations/build-and-test.md) - use the Makefile; plain `cargo build` cannot link.
-* [Version lockstep](decisions/version-lockstep.md) - this package's version always equals the pkcore version it wraps.
+* [Version lockstep](decisions/version-lockstep.md) - major and minor match the pkcore version wrapped; the patch number is this package's own.

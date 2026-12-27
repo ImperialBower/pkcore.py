@@ -4,7 +4,7 @@ title: pkcore.py
 description: PyO3 bindings that expose the pkcore Rust poker library to Python as the pkcore package.
 resource: https://github.com/ImperialBower/pkcore.py
 tags: [poker, pyo3, rust, python, bindings]
-timestamp: 2026-08-30T00:00:00Z
+timestamp: 2026-12-27T00:00:00Z
 ---
 
 # What this is
@@ -37,9 +37,9 @@ PyPI. See [release](/operations/release.md) and
 
 # Version
 
-`pkcore.py`'s own version always equals the `pkcore` version it wraps. This is a
-hard project rule — see [version lockstep](/decisions/version-lockstep.md).
-Current: **0.26.0**.
+`pkcore.py`'s major and minor version match the `pkcore` version it wraps. The
+patch number is its own — see [version lockstep](/decisions/version-lockstep.md).
+Current: **0.26.1**.
 
 # Where things live
 

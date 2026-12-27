@@ -4,7 +4,22 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-The crate version is kept in lockstep with the underlying `pkcore` dependency.
+The major and minor version match the underlying `pkcore` dependency; the patch
+version is this package's own.
+
+## [0.26.1] - 2026-12-27
+
+### Security
+
+- **Upgraded `pyo3` from `0.28` to `0.29`.** This fixes an out-of-bounds read in
+  the `PyList` and `PyTuple` iterators (GHSA-36hh-v3qg-5jq4) and a missing `Sync`
+  bound on `PyCFunction::new_closure` (GHSA-chgr-c6px-7xpp).
+
+### Changed
+
+- **The patch version is now this package's own.** The major and minor numbers
+  still match `pkcore`, so `0.26.x` wraps `pkcore` `0.26.x`. The patch numbers no
+  longer have to match, so a fix here does not need a `pkcore` release.
 
 ## [0.26.0] - 2026-12-24
 
