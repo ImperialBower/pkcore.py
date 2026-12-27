@@ -6,7 +6,62 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The crate version is kept in lockstep with the underlying `pkcore` dependency.
 
-## [Unreleased]
+## [0.26.0] - 2026-12-24
+
+### Changed
+
+- **Upgraded `pkcore` from `0.25.1` to `0.26.0`.**
+- **`Solver.solve()` can stop early.** It now stops when exploitability is 0.1
+  chips per hand or less. Before, it always ran 10,000 iterations. To get the
+  old behaviour, pass `target_exploitability=0.0` to `SolverConfig`.
+- **A repeated card is refused.** If a card is in a hand and on the board,
+  `Game.flop_eval()` and `Game.turn_eval()` return `None`, and
+  `Game.turn_nuts_display()` and `Game.river_display()` return an empty string.
+  Before, they gave odds for a deal that cannot happen.
+
+### Added
+
+- **`SolverConfig` takes `max_iterations` and `target_exploitability`**, by
+  keyword, and has a getter for each. A target that is negative or not finite
+  raises `ValueError`.
+- **`Solver`, `SolverConfig` and `SolverResult` can be imported from `pkcore`.**
+  Their docs already said so, but only `pkcore._pkcore` had them.
+
+### Fixed
+
+- The docs of `SolverResult.exploitability` gave the wrong unit. It is chips per
+  hand, not milli-big-blinds.
+- The docs of `Solver.iterate()` said that it returns the exploitability. It
+  returns the first player's average result, in chips.
+
+## [0.25.1] - 2026-12-20
+
+### Changed
+
+- **Upgraded `pkcore` from `0.11.0` to `0.25.1`** (pkcore EPIC-124a, Phase 4).
+  The `pkcore` dependency now also turns on the `persistence` feature, which
+  `Pluribus.read_log` needs since pkcore `0.15`.
+- **`TableAction.kind()` names every event pkcore logs.** pkcore `0.25.0`
+  removed 11 cases that it never logged (`Pause`, `SetButton`, `ForcedBets`,
+  `ForcedBet`, `ForceDealt`, `SplitPots`, `MainPot`, `SidePot`, `SplitPot`,
+  `TakeBoardCards`, `ClosesTheAction`), so `kind()` no longer returns those
+  names. These events used to come back as `"Other"` and now have their own
+  names: `AllFoldedTo`, `HandAborted`, `StudBringInPost`, `PlayerWins`,
+  `PlayerLoses`, `PlayerWinsMainPot`, `PlayerWinsSidePot`, `NotEnoughCards`,
+  `TooManyCards`, `DeckPassesAudit`.
+- **Behaviour from pkcore that Python callers now see:**
+  `PokerSession.start_hand()` raises `ValueError` while a hand is in
+  progress (call `end_hand()` or `abort_hand()` first). A failed start hands
+  back every chip. A session's log now also records the shuffle, the new
+  hand and a fold-win.
+
+### Added
+
+- **`PokerSession.advance_button()`.** Moves the button to the next seat
+  between hands. Before this, the button never moved in a Python session.
+  Raises `ValueError` during a hand.
+
+## [0.11.0] - 2026-08-30
 
 ### Breaking (package rename)
 
@@ -29,9 +84,29 @@ The crate version is kept in lockstep with the underlying `pkcore` dependency.
 
 ### Changed
 
-- Bumped `pkcore` dependency from `0.8.0` to `0.9.0`. No code changes were
-  needed; the crate compiles cleanly against the new version.
-- Bumped `pkpy` crate version to `0.9.0` to stay in lockstep with `pkcore`.
+- Bumped the `pkcore` dependency from `0.8.0` to `0.11.0`, skipping the `0.9`
+  and `0.10` lines. No code changes were needed; the crate compiles cleanly and
+  all 228 tests pass against the new version.
+- Bumped the `pkcore-py` crate version to `0.11.0` to stay in lockstep with
+  `pkcore`.
+
+  Three upstream changes were checked against these bindings and none of them
+  reach the Python API:
+
+  - `pkcore` 0.11.0 made `store` and `terminal` non-default features.
+    `Cargo.toml` here already requested `features = ["store"]`, so the storage
+    types (`IndexCardMap`, `SevenFiveBCM`, `HUPResult`) are unaffected.
+  - `pkcore` 0.11.0 lowered the `EquityOptions::max_samples` default from
+    100,000 to 25,000 — a silent precision change. These bindings never call
+    `analysis::equity`, so no exposed method changes its answer.
+  - `pkcore` 0.11.0 deprecated `TableManager` and `TableEvent`. Neither was
+    ever wrapped here.
+
+  Upstream additions not yet exposed in Python: `Table::snapshot` /
+  `Table::restore` and `PokerSession::snapshot` / `PokerSession::restore`
+  (postcard byte-identical save/resume), the finer `Table::showdown` and
+  `Table::audit_chip_total` tier under `end_hand`, and the Pluribus
+  `Unumable` export half added in `pkcore` 0.10.0.
 
 - Relicensed from `GPL-3.0-or-later` to `MIT OR Apache-2.0`, matching `pkcore`.
   Replaced `LICENSE` with `LICENSE-MIT` and `LICENSE-APACHE`; updated

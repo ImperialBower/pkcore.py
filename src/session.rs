@@ -205,6 +205,14 @@ impl PokerSession {
         self.0.abort_hand().map_err(to_py_err)
     }
 
+    /// Moves the button to the next seat between hands (TDA 2024 Rule 32).
+    ///
+    /// Call it after `end_hand()` or `abort_hand()` and before the next
+    /// `start_hand()`. Raises `ValueError` during a hand.
+    fn advance_button(&mut self) -> PyResult<()> {
+        self.0.advance_button().map_err(to_py_err)
+    }
+
     // ── Session-wide ────────────────────────────────────────────────────
 
     fn count_funded(&self) -> usize {

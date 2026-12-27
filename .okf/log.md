@@ -1,0 +1,12 @@
+# Update Log
+
+## 2026-12-24
+* **Update**: Recorded the `pkcore` 0.25.1 → 0.26.0 upgrade in [pkcore upgrades](/decisions/pkcore-upgrades.md). Added the two stop settings to [the solver](/api/gto.md).
+
+## 2026-12-20
+* **Update**: Recorded the `pkcore` 0.11.0 → 0.25.1 upgrade and its silent-change audit in [pkcore upgrades](/decisions/pkcore-upgrades.md). Noted `PokerSession.advance_button()` and the full `TableAction.kind()` names in [table and session](/api/table-session.md).
+
+## 2026-08-30
+* **Creation**: Added [the changelog heading rule](/decisions/changelog-heading.md) — the newest `CHANGELOG.md` heading is the version being bumped to, never `[Unreleased]`. Updated [release](/operations/release.md), [version lockstep](/decisions/version-lockstep.md) and [pkcore upgrades](/decisions/pkcore-upgrades.md) to match.
+* **Creation**: Established the bundle with `okf_init.py` and replaced the scaffold with real content — [project](/project.md), [architecture](/architecture/index.md), [API surface](/api/index.md), [operations](/operations/index.md) and [decisions](/decisions/index.md).
+* **Update**: Recorded the `pkcore` 0.8.0 → 0.11.0 upgrade and its silent-change audit in [pkcore upgrades](/decisions/pkcore-upgrades.md).
