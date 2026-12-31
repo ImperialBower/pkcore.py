@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-31
+* **Update**: Recorded the `pkcore` 0.27.1 → 0.28.1 upgrade and its silent-change audit in [pkcore upgrades](/decisions/pkcore-upgrades.md).
+
 ## 2026-12-27
 * **Update**: `Cargo.lock` is now committed and builds use `--locked`. Recorded in [version lockstep](/decisions/version-lockstep.md), [pkcore upgrades](/decisions/pkcore-upgrades.md) and [release](/operations/release.md).
 * **Update**: Loosened [version lockstep](/decisions/version-lockstep.md) from the full version to major.minor, so this package owns its patch number. Updated [project](/project.md) and [the changelog rule](/decisions/changelog-heading.md) to match.

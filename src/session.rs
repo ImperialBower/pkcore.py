@@ -218,7 +218,9 @@ impl PokerSession {
     /// Moves the button to the next seat between hands (TDA 2024 Rule 32).
     ///
     /// Call it after `end_hand()` or `abort_hand()` and before the next
-    /// `start_hand()`. Raises `ValueError` during a hand.
+    /// `start_hand()`. Raises `ValueError` during a hand. After `abort_hand()`
+    /// the button can stay where it is, because the refunded big blind is still
+    /// owed.
     fn advance_button(&mut self) -> PyResult<()> {
         self.0.advance_button().map_err(to_py_err)
     }

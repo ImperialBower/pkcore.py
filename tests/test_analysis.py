@@ -44,6 +44,21 @@ class TestEv:
         assert ev.is_positive()
 
 
+class TestPreflopOdds:
+    def test_suit_twins_have_the_same_odds(self):
+        # pkcore 0.28.1: the chart said that As 9s loses to Ah 5s.
+        versus = Versus(Two.parse("As 9s"), Combos.parse("A5o"))
+        rows = [str(row) for row in versus.hups_at_deal()]
+        twins = [row for row in rows if "5♠" in row]
+        assert len(twins) == 3
+        assert all("61.00% (1044491)" in row for row in twins)
+
+    def test_combined_odds(self):
+        versus = Versus(Two.parse("As 9s"), Combos.parse("A5o"))
+        odds = Versus.combined_odds_at_deal(versus.hups_at_deal())
+        assert (odds.wins, odds.losses, odds.draws) == (9462375, 3653985, 2294376)
+
+
 class TestTurnOdds:
     # pkcore 0.26.1: these used to return flop odds. Six pairs of aces, 44
     # rivers each, and two kings left to save the hero.

@@ -7,6 +7,22 @@ and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 The major and minor version match the underlying `pkcore` dependency; the patch
 version is this package's own.
 
+## [0.28.0] - 2026-12-31
+
+### Changed
+
+- **Upgraded `pkcore` from `0.27.1` to `0.28.1`.** Some results change; see below.
+
+### Fixed
+
+- **`Versus.hups_at_deal()` gives the right preflop odds.** 39,395 of the 812,175
+  rows in `pkcore`'s heads-up chart were wrong: A♠ 9♠ against A♥ 5♠ won 28% of
+  the time, and is now 61%. `Versus.combined_odds_at_deal()` adds these rows up,
+  so odds against a range can change too. Work out saved preflop odds again.
+- **`PokerSession.abort_hand()` no longer makes a player skip the big blind.** The
+  player who got the big blind back still owes it, so the next
+  `advance_button()` can leave the button where it is.
+
 ## [0.27.0] - 2026-12-27
 
 ### Security

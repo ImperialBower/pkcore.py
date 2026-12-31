@@ -1,9 +1,9 @@
 ---
 type: Playbook
 title: Upgrading the pkcore dependency
-description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1, 0.26.0 and 0.27.1 upgrades.
+description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1, 0.26.0, 0.27.1 and 0.28.1 upgrades.
 tags: [upgrade, dependency, pkcore, changelog]
-timestamp: 2026-12-27T00:00:00Z
+timestamp: 2026-12-31T00:00:00Z
 ---
 
 # The checklist
@@ -30,6 +30,22 @@ to a patch too: 0.26.1 changed results.
 
 Then run `make ayce` and record the result in `CHANGELOG.md` under a heading
 named for the new version — see [the changelog rule](/decisions/changelog-heading.md).
+
+# Record: 0.27.1 → 0.28.1
+
+No compile breaks.
+
+| Upstream change | Effect here |
+|---|---|
+| 39,395 wrong rows in the heads-up preflop chart (0.28.1) | **Reaches us, silently**, through `Versus.hups_at_deal` and `combined_odds_at_deal`. Pinned by `TestPreflopOdds`. |
+| An aborted hand no longer skips a big blind (0.27.2) | **Reaches us, silently**: `advance_button()` after `abort_hand()` can leave the button in place. Pinned by `test_advance_button_after_abort_keeps_the_big_blind`. |
+| `Pile` split into `PileAdd`, `PileSwap`, `PileNuts`; `Unsupported::Raises` removed (0.28.0) | None. This wrapper uses none of the moved names. |
+| New `BetSizings::max_raises` field (0.28.0) | None. This wrapper uses constructors, and the default of `1` has no raises, as before. |
+| `Pile::clean` and `Bard` blank-card fixes (0.28.0, 0.28.1) | None. Not wrapped for the types that changed. |
+| `Table::act` antes (0.27.2); `Solver::new_weighted` (0.27.2); bot ranges (0.28.1) | None. Not wrapped. |
+
+**Available, not wrapped:** `RiverSolver` (much faster on the river),
+`Solver::compare`, and raises in the solver with `BetSizings::with_max_raises`.
 
 # Record: 0.26.0 → 0.27.1
 
@@ -126,5 +142,5 @@ See [table and session](/api/table-session.md).
 
 # Citations
 
-[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.27.1
+[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.28.1
 [2] `CHANGELOG.md` in this repository, `## [0.11.0]` section
