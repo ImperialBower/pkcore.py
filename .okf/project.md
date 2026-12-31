@@ -47,7 +47,7 @@ Current: **0.28.0**.
 |---|---|
 | `src/` | Rust binding code — see [module map](/architecture/module-map.md) |
 | `python/pkcore/__init__.py` | Re-export surface and package docstring |
-| `tests/` | pytest suites (271 tests) |
+| `tests/` | pytest suites (286 tests) |
 | `examples/`, `demo.py` | Runnable demonstrations |
 | `docs/STACK.md` | Why PyO3 + maturin, and the design notes behind them |
 | `Makefile` | Every developer entry point — see [build and test](/operations/build-and-test.md) |

@@ -16,6 +16,7 @@ from pkcore import (
     Player,
     PotOdds,
     RangeEquity,
+    RiverSolver,
     Solver,
     SolverConfig,
     Two,
@@ -166,6 +167,103 @@ class TestBetSizings:
     def test_all_in(self):
         sizings = BetSizings.uniform([BetSize.half_pot()], all_in=True)
         assert self.actions(bet_sizings=sizings) == ["Check", "Bet 1/2 pot", "All-in"]
+
+
+class TestRaises:
+    @staticmethod
+    def facing_a_bet(solver=Solver, stack=10_000, **settings):
+        config = SolverConfig(
+            Combos.parse("AA,QQ"), Combos.parse("KK"),
+            Board.parse("2h 3d 4c 9s 9h"), stack, 200, max_iterations=1,
+            bet_sizings=BetSizings.uniform([BetSize.pot()], **settings),
+        )
+        return solver(config).solve().root().child(1)
+
+    @pytest.mark.parametrize("settings", [{}, {"max_raises": 1}, {"max_raises": 0}])
+    def test_no_raises(self, settings):
+        assert self.facing_a_bet(**settings).actions == ["Fold", "Call"]
+
+    @pytest.mark.parametrize("solver", [Solver, RiverSolver])
+    def test_one_raise(self, solver):
+        facing = self.facing_a_bet(solver, max_raises=2)
+        assert facing.actions == ["Fold", "Call", "Raise 1× pot"]
+        # The villain calls 200 and raises by the pot after that, 600.
+        raised = facing.child(2)
+        assert (raised.player, raised.pot) == ("hero", 200 + 200 + 800)
+        assert raised.actions == ["Fold", "Call"]
+
+    def test_two_raises(self):
+        raised = self.facing_a_bet(max_raises=3).child(2)
+        assert raised.actions == ["Fold", "Call", "Raise 1× pot"]
+
+    def test_no_raise_without_chips(self):
+        assert self.facing_a_bet(stack=200, max_raises=3).actions == ["Fold", "Call"]
+
+    def test_all_in_raise(self):
+        facing = self.facing_a_bet(max_raises=2, all_in=True)
+        assert facing.actions == ["Fold", "Call", "Raise 1× pot", "All-in"]
+
+    def test_new_takes_max_raises(self):
+        pot = [BetSize.pot()]
+        config = SolverConfig(
+            Combos.parse("AA"), Combos.parse("KK"),
+            Board.parse("2h 3d 4c 9s 9h"), 10_000, 200, max_iterations=1,
+            bet_sizings=BetSizings.new(pot, pot, pot, max_raises=2),
+        )
+        facing = Solver(config).solve().root().child(1)
+        assert facing.actions[-1] == "Raise 1× pot"
+
+
+class TestRiverSolver:
+    def test_known_answer(self):
+        # The same answer as Solver: call a pot-size bet half of the time.
+        sizings = BetSizings.uniform([BetSize.pot()])
+        config = river(bet_sizings=sizings, target_exploitability=0.01)
+        result = RiverSolver(config).solve()
+        assert result.exploitability <= 0.01
+        facing = result.root().child(1)
+        calls = [facing.strategy(h).get(1) for h in facing.hands()]
+        assert sum(calls) / len(calls) == pytest.approx(0.5, abs=0.05)
+
+    def test_same_tree_and_hands_as_solver(self):
+        config = river(
+            hero="99+,AKs", villain="TT+,AQ", max_iterations=2,
+            bet_sizings=BetSizings.uniform([BetSize.half_pot()], max_raises=3),
+        )
+
+        def walk(node):
+            hands = [str(hand) for hand in node.hands()]
+            assert all(len(node.strategy(h)) == len(node.actions) for h in node.hands())
+            children = [node.child(i) for i in range(len(node.actions))]
+            below = [walk(child) for child in children if child]
+            return node.player, node.pot, node.actions, hands, below
+
+        fast, slow = (s(config).solve().root() for s in (RiverSolver, Solver))
+        assert walk(fast) == walk(slow)
+
+    def test_iterate(self):
+        solver = RiverSolver(river())
+        before = solver.exploitability()
+        for _ in range(50):
+            solver.iterate()
+        assert solver.iteration() == 50
+        assert solver.exploitability() < before
+        assert repr(solver) == "RiverSolver(iteration=50)"
+
+    def test_zero_target_runs_to_max_iterations(self):
+        config = river(max_iterations=60, target_exploitability=0.0)
+        assert RiverSolver(config).solve().iterations == 60
+
+    @pytest.mark.parametrize("hero, villain, board", [
+        ("AA", "KK", "2h 3d 4c 9s"),        # no river
+        ("99", "99", "2h 3d 4c 9s 9h"),     # both need the last two nines
+    ])
+    def test_a_spot_that_cannot_be_played_raises(self, hero, villain, board):
+        config = SolverConfig(
+            Combos.parse(hero), Combos.parse(villain), Board.parse(board), 200, 200
+        )
+        with pytest.raises(ValueError, match="bad range"):
+            RiverSolver(config)
 
 
 class TestEquity:

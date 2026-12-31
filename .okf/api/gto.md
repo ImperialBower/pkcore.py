@@ -3,7 +3,7 @@ type: API Surface
 title: GTO, ranges and solving
 description: Combo and range types, pot odds and EV, the Solver, and the Kuhn poker CFR toy.
 tags: [api, gto, solver, cfr]
-timestamp: 2026-12-27T00:00:00Z
+timestamp: 2026-12-31T00:00:00Z
 ---
 
 # Ranges and combos
@@ -28,14 +28,15 @@ timestamp: 2026-12-27T00:00:00Z
 | Class | Role |
 |---|---|
 | `SolverConfig` | Solver parameters. `max_iterations` and `target_exploitability` (chips per hand) say when `solve()` stops. `bet_sizings` says which bets are allowed. |
-| `BetSize`, `BetSizings` | The action abstraction. The solver plays the river, so only the river sizes count. |
-| `Solver` | Runs the solve. |
+| `BetSize`, `BetSizings` | The action abstraction. The solver plays the river, so only the river sizes count. `max_raises` is the most bets and raises on a street; the default of 1 has no raises. |
+| `Solver` | Runs the solve, one pair of hands at a time. |
+| `RiverSolver` | Runs the same solve on whole ranges at once, so it is much faster. Same `SolverConfig`, same `SolverResult`. Raises `ValueError` for a spot that cannot be dealt. |
 | `SolverResult` | The output. `root()` gives the strategy. |
 | `StrategyNode` | One decision: `player`, `pot`, `actions`, `hands()`, `strategy(hand)`, and `child(index)` for the next one. |
 | `ActionFrequencies` | Per-action mixed-strategy frequencies. |
 
-The hero is out of position and acts first. pkcore keeps the solver's tree
-private, so `StrategyNode` builds it again from the same config. That is safe
+The hero is out of position and acts first. Both solvers use the
+same tree. pkcore keeps it private, so `StrategyNode` builds it again from the same config. That is safe
 only because the build is deterministic and the node ids agree.
 
 # Equity for several players

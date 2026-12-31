@@ -2,7 +2,7 @@
 
 use crate::{ActionFrequencies, Two};
 use pkcore::analysis::gto::game_tree::{ActionNode, GameTree, Node, NodeId, Player};
-use pkcore::analysis::gto::solver::Solver as PkSolver;
+use pkcore::analysis::gto::solver_config::SolverConfig as PkSolverConfig;
 use pkcore::analysis::gto::strategy_profile::StrategyProfile;
 use pkcore::arrays::two::Two as PkTwo;
 use pkcore::card::Card as PkCard;
@@ -40,15 +40,15 @@ pub struct StrategyNode {
 }
 
 impl StrategyNode {
-    /// The first decision of `solver`'s tree, with `strategy` attached.
+    /// The first decision of the tree for `config`, with `strategy` attached.
     ///
-    /// pkcore keeps the solver's own tree private, so this builds it again from
+    /// pkcore keeps a solver's own tree private, so this builds it again from
     /// the same config. The build is deterministic, so the node ids agree.
-    pub(crate) fn root(solver: &PkSolver, strategy: StrategyProfile) -> Option<Self> {
+    pub(crate) fn root(config: &PkSolverConfig, strategy: StrategyProfile) -> Option<Self> {
         let solved = Arc::new(SolvedTree {
-            tree: GameTree::build_river(&solver.config),
+            tree: GameTree::build_river(config),
             strategy,
-            board: solver.config.board.cards().to_vec(),
+            board: config.board.cards().to_vec(),
         });
         let id = solved.tree.root_id();
         Self::at(solved, id)
@@ -93,7 +93,8 @@ impl StrategyNode {
     }
 
     /// The actions on offer, in the order `strategy()` gives their frequencies.
-    /// A bet shows its size against the pot, such as "Bet 1/2 pot".
+    /// A bet shows its size against the pot, such as "Bet 1/2 pot". A raise
+    /// shows its size against the pot after the call.
     #[getter]
     fn actions(&self) -> Vec<String> {
         self.node.actions.iter().map(ToString::to_string).collect()

@@ -9,6 +9,16 @@ version is this package's own.
 
 ## [0.28.0] - 2026-12-31
 
+### Added
+
+- **`RiverSolver`, a much faster solver for the river.** It takes the same
+  `SolverConfig` as `Solver` and returns the same `SolverResult`. On four spots,
+  solved to 0.5% of the pot, it was about 130 to 9,500 times faster. Wide ranges
+  gain the most. `Solver` is unchanged.
+- **The solvers can have raises.** `BetSizings.uniform()` and `BetSizings.new()`
+  take `max_raises`, the most bets and raises on one street. The first bet counts
+  as one, so the default of `1` has no raises, as before.
+
 ### Changed
 
 - **Upgraded `pkcore` from `0.27.1` to `0.28.1`.** Some results change; see below.

@@ -6,7 +6,10 @@ use pkcore::analysis::gto::combo::{Combo as PkCombo, Qualifier as PkQualifier};
 use pkcore::analysis::gto::combo_pairs::ComboPairs as PkComboPairs;
 use pkcore::analysis::gto::combos::Combos as PkCombos;
 use pkcore::analysis::gto::odds::WinLoseDraw as PkWinLoseDraw;
-use pkcore::analysis::gto::solver::Solver as PkSolver;
+use pkcore::analysis::gto::river_solver::RiverSolver as PkRiverSolver;
+use pkcore::analysis::gto::solver::{
+    Solver as PkSolver, SolverResult as PkSolverResult, WeightedHands as PkWeightedHands,
+};
 use pkcore::analysis::gto::solver_config::{
     BetSize as PkBetSize, BetSizings as PkBetSizings, SolverConfig as PkSolverConfig,
 };
@@ -3451,6 +3454,12 @@ impl BetSize {
 ///     >>> from pkcore import BetSizings, BetSize
 ///     >>> bs = BetSizings.uniform([BetSize.half_pot(), BetSize.pot()])
 ///     >>> shove = BetSizings.uniform([BetSize.half_pot()], all_in=True)
+///     >>> raises = BetSizings.uniform([BetSize.pot()], max_raises=2)
+///
+/// `max_raises` is the most bets and raises on one street. The first bet counts
+/// as one, so the default of 1 has no raises, and 2 is one bet and one raise. 0
+/// acts like 1. Raises use the bet sizes of the street, each a part of the pot
+/// after the call. The solve gets slower and bigger fast as this number grows.
 #[pyclass(skip_from_py_object, name = "BetSizings")]
 pub struct BetSizings(PkBetSizings);
 
@@ -3459,23 +3468,33 @@ impl BetSizings {
     /// Create BetSizings with the same sizes on all streets. `all_in` also
     /// offers a bet of every chip that is left.
     #[staticmethod]
-    #[pyo3(signature = (sizes, *, all_in=false))]
-    fn uniform(sizes: Vec<BetSize>, all_in: bool) -> Self {
+    #[pyo3(signature = (sizes, *, all_in=false, max_raises=1))]
+    fn uniform(sizes: Vec<BetSize>, all_in: bool, max_raises: u32) -> Self {
         let sizes = sizes.into_iter().map(|b| b.0).collect();
-        BetSizings(PkBetSizings::uniform(sizes).with_all_in(all_in))
+        BetSizings(
+            PkBetSizings::uniform(sizes)
+                .with_all_in(all_in)
+                .with_max_raises(max_raises),
+        )
     }
 
     /// Create BetSizings with different sizes per street. `all_in` also offers
     /// a bet of every chip that is left.
     #[staticmethod]
-    #[pyo3(signature = (flop, turn, river, *, all_in=false))]
-    fn new(flop: Vec<BetSize>, turn: Vec<BetSize>, river: Vec<BetSize>, all_in: bool) -> Self {
+    #[pyo3(signature = (flop, turn, river, *, all_in=false, max_raises=1))]
+    fn new(
+        flop: Vec<BetSize>,
+        turn: Vec<BetSize>,
+        river: Vec<BetSize>,
+        all_in: bool,
+        max_raises: u32,
+    ) -> Self {
         let sizings = PkBetSizings::new(
             flop.into_iter().map(|b| b.0).collect(),
             turn.into_iter().map(|b| b.0).collect(),
             river.into_iter().map(|b| b.0).collect(),
         );
-        BetSizings(sizings.with_all_in(all_in))
+        BetSizings(sizings.with_all_in(all_in).with_max_raises(max_raises))
     }
 
     fn __repr__(&self) -> String {
@@ -3620,6 +3639,18 @@ pub struct SolverResult {
     root: strategy::StrategyNode,
 }
 
+impl SolverResult {
+    fn from_pk(config: &PkSolverConfig, result: PkSolverResult) -> PyResult<Self> {
+        let root = strategy::StrategyNode::root(config, result.equilibrium)
+            .ok_or_else(|| PyValueError::new_err("the game tree has no decision"))?;
+        Ok(SolverResult {
+            iterations: result.iterations,
+            exploitability: result.exploitability,
+            root,
+        })
+    }
+}
+
 #[pymethods]
 impl SolverResult {
     /// Number of iterations the solver ran.
@@ -3655,6 +3686,7 @@ impl SolverResult {
 /// GTO CFR solver for river spots.
 ///
 /// Run `iterate()` one or more times and then `solve()` to get the equilibrium.
+/// `RiverSolver` does the same job much faster.
 ///
 /// Examples:
 ///     >>> from pkcore import Solver, SolverConfig, Combos, Board
@@ -3683,13 +3715,7 @@ impl Solver {
     /// comes first, and return the result.
     fn solve(&mut self) -> PyResult<SolverResult> {
         let result = self.0.solve();
-        let root = strategy::StrategyNode::root(&self.0, result.equilibrium)
-            .ok_or_else(|| PyValueError::new_err("the game tree has no decision"))?;
-        Ok(SolverResult {
-            iterations: result.iterations,
-            exploitability: result.exploitability,
-            root,
-        })
+        SolverResult::from_pk(&self.0.config, result)
     }
 
     /// Current iteration count.
@@ -3699,6 +3725,71 @@ impl Solver {
 
     fn __repr__(&self) -> String {
         format!("Solver(iteration={})", self.0.iteration())
+    }
+}
+
+// ============================================================
+// RiverSolver
+// ============================================================
+
+/// A fast GTO CFR solver for river spots.
+///
+/// It takes the same `SolverConfig` as `Solver`, plays the same game and returns
+/// the same `SolverResult`. It works on a whole range at once and not on each
+/// pair of hands, so it is much faster, most of all with wide ranges. The two
+/// strategies are both near equilibrium, but not the same number for number.
+///
+/// Examples:
+///     >>> from pkcore import RiverSolver, SolverConfig, Combos, Board
+///     >>> config = SolverConfig(Combos.parse("KK+"), Combos.parse("AKs"), Board.parse("2h 3d 4c 5s 6h"), 1000, 200)
+///     >>> result = RiverSolver(config).solve()
+///     >>> root = result.root()
+#[pyclass(skip_from_py_object, name = "RiverSolver")]
+pub struct RiverSolver {
+    solver: PkRiverSolver,
+    config: PkSolverConfig,
+}
+
+#[pymethods]
+impl RiverSolver {
+    /// Create a RiverSolver from a SolverConfig.
+    ///
+    /// Raises ValueError if the board does not have five cards, or if no hand of
+    /// one player can be dealt together with a hand of the other.
+    #[new]
+    fn new(config: SolverConfig) -> PyResult<Self> {
+        let config = config.0;
+        let board = config.board.cards().to_vec();
+        let hero = PkWeightedHands::uniform(&config.hero_range, &board);
+        let villain = PkWeightedHands::uniform(&config.villain_range, &board);
+        let solver = PkRiverSolver::new(config.clone(), hero, villain).map_err(to_py_err)?;
+        Ok(RiverSolver { solver, config })
+    }
+
+    /// Run one CFR iteration.
+    fn iterate(&mut self) {
+        self.solver.iterate();
+    }
+
+    /// Run until the config's target exploitability or max iterations, whichever
+    /// comes first, and return the result.
+    fn solve(&mut self) -> PyResult<SolverResult> {
+        let result = self.solver.solve();
+        SolverResult::from_pk(&self.config, result)
+    }
+
+    /// How far the strategy so far is from perfect play, in chips per hand.
+    fn exploitability(&self) -> f64 {
+        self.solver.exploitability()
+    }
+
+    /// Current iteration count.
+    fn iteration(&self) -> usize {
+        self.solver.iteration()
+    }
+
+    fn __repr__(&self) -> String {
+        format!("RiverSolver(iteration={})", self.solver.iteration())
     }
 }
 
@@ -4136,6 +4227,7 @@ fn _pkcore(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<ActionFrequencies>()?;
     m.add_class::<SolverResult>()?;
     m.add_class::<Solver>()?;
+    m.add_class::<RiverSolver>()?;
     m.add_class::<KuhnCard>()?;
     m.add_class::<KuhnAction>()?;
     m.add_class::<KuhnHistory>()?;

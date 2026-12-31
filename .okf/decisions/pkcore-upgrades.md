@@ -44,8 +44,10 @@ No compile breaks.
 | `Pile::clean` and `Bard` blank-card fixes (0.28.0, 0.28.1) | None. Not wrapped for the types that changed. |
 | `Table::act` antes (0.27.2); `Solver::new_weighted` (0.27.2); bot ranges (0.28.1) | None. Not wrapped. |
 
-**Available, not wrapped:** `RiverSolver` (much faster on the river),
-`Solver::compare`, and raises in the solver with `BetSizings::with_max_raises`.
+**Added here:** `RiverSolver`, and `max_raises` on `BetSizings`.
+
+**Available, not wrapped:** `Solver::compare`, `Solver::score` and weighted
+ranges.
 
 # Record: 0.26.0 → 0.27.1
 
