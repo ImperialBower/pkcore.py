@@ -11,7 +11,7 @@ timestamp: 2026-08-30T00:00:00Z
 ```bash
 make setup    # create .venv, install maturin + pytest
 make build    # maturin develop — compile the extension into .venv
-make test     # build, then pytest (286 tests)
+make test     # build, then pytest (324 tests)
 make ayce     # fmt + build + test + demo — the full pass
 ```
 

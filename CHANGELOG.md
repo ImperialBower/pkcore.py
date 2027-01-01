@@ -7,6 +7,40 @@ and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 The major and minor version match the underlying `pkcore` dependency; the patch
 version is this package's own.
 
+## [0.29.0] - 2027-01-01
+
+### Added
+
+- **`TabularSolver`, three sampling solvers for toy games.** They are for learning
+  how solvers work, not for hold'em. Make one with `chance_sampling()`,
+  `public_chance_sampling()` or `outcome_sampling()`, for a `KuhnGame` or a
+  `LeducGame`. It gives the strategy and how far it is from perfect play.
+- **`TabularSolver.at_states()` and `at_public_states()` compare solvers at equal
+  work.** They and `at_iterations()` return `ConvergencePoint` objects.
+
+### Changed
+
+- **Upgraded `pkcore` from `0.28.1` to `0.29.0`.** Some results change; see below.
+- **`Combos.parse()` raises `ValueError` for a dash range whose ends do not
+  match,** such as `AKs-QJo`. Before, it gave an empty range.
+- **`Dealer.ready()` raises `ValueError` during a hand.** Before, a player who had
+  folded could come back into the hand.
+- **`Pluribus.parse()` raises `ValueError` for a damaged line.** Before, it could
+  give an event with blank cards.
+
+### Fixed
+
+- **Ranges give the right hands.** `42`, `43+`, `K2s+` and dash ranges such as
+  `K9s-K6s` gave no hands. `32+` gave only `32`, and is now all connectors. `QJ+`
+  gave A-J in place of A-K.
+- **`EquityRequest` gives the right estimate with two or more ranges,** or with an
+  unknown hand before a range. `AA,QQ` against `AA` tied 48% of the time, and now
+  ties 14%. Work out saved estimates again.
+- **`PokerSession.start_hand()` works when the ante takes the last chip of a
+  blind.** That player is all-in. Before, it raised `ValueError`.
+- **`TableNoCell.next_occupied_seat_after(start, 0)` gives `start`.** Before, it
+  could panic.
+
 ## [0.28.0] - 2026-12-31
 
 ### Added

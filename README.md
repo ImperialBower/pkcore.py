@@ -308,6 +308,27 @@ facing.actions                    # -> ['Fold', 'Call', 'Raise 1/2 pot', 'Raise 
 It raises `ValueError` if the board does not have five cards, or if the two
 ranges have no hands that can be dealt together.
 
+### `TabularSolver`
+
+Three sampling solvers for the toy games Kuhn and Leduc. They are for learning
+how solvers work. For hold'em, use `Solver` or `RiverSolver`.
+
+```python
+from pkcore import LeducGame, TabularSolver
+
+game = LeducGame()
+for make in (
+    TabularSolver.chance_sampling,         # one deal, every action
+    TabularSolver.public_chance_sampling,  # one public card, every hand
+    TabularSolver.outcome_sampling,        # one played hand
+):
+    solver = make(game, seed=1)
+    # Stop at equal work, not at equal iterations.
+    print(solver.at_states([1_000_000])[0])
+
+print(solver.strategy()["K [Check, Bet]"])  # {'Fold': ..., 'Call': ..., 'Raise': ...}
+```
+
 ### `EquityRequest`
 
 Works out each player's share of the pot, for 2 to 10 players. A player is a

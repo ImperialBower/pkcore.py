@@ -1,9 +1,9 @@
 ---
 type: API Surface
 title: GTO, ranges and solving
-description: Combo and range types, pot odds and EV, the Solver, and the Kuhn poker CFR toy.
+description: Combo and range types, pot odds and EV, the Solver, and the toy-game solvers.
 tags: [api, gto, solver, cfr]
-timestamp: 2026-12-31T00:00:00Z
+timestamp: 2027-01-01T00:00:00Z
 ---
 
 # Ranges and combos
@@ -55,6 +55,17 @@ A complete seven-class CFR sandbox: `KuhnCard`, `KuhnAction`, `KuhnHistory`,
 Kuhn poker is a three-card toy game with a known analytic solution, so it is the
 standard correctness check for a CFR implementation. It is here to validate and
 to teach, not to play.
+
+# Sampling solvers for toy games
+
+| Class | Role |
+|---|---|
+| `KuhnGame`, `LeducGame` | The game to solve. `LeducGame` takes the ante, the bet sizes and `max_bets_per_round`. |
+| `TabularSolver` | Learns from random samples. Made by `chance_sampling`, `public_chance_sampling` or `outcome_sampling`, each with a `seed`. `strategy()` is a dict of dicts. |
+| `ConvergencePoint` | Exploitability and work done, at one point of a run. |
+
+One iteration costs a different amount in each solver. Compare them with
+`at_states()`, not by iterations.
 
 # Examples
 

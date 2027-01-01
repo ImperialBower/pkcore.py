@@ -14,11 +14,14 @@ from pkcore import (
     Ev,
     ForcedBets,
     Player,
+    Pluribus,
+    PokerSession,
     PotOdds,
     RangeEquity,
     RiverSolver,
     Solver,
     SolverConfig,
+    TableNoCell,
     Two,
     Versus,
     WinLoseDraw,
@@ -304,3 +307,65 @@ class TestEquity:
     def test_a_player_of_the_wrong_type_raises(self):
         with pytest.raises(TypeError):
             EquityRequest([Two.parse("As Ah"), "KK"])
+
+
+class TestRanges:
+    # pkcore 0.28.4: most of these used to parse, but gave no hands.
+    @pytest.mark.parametrize("text, same_as", [
+        ("42", "42s, 42o"),
+        ("43+", "43, 54, 65, 76, 87, 98, T9, JT, QJ, KQ, AK"),
+        ("K2s+", "K2s, K3s, K4s, K5s, K6s, K7s, K8s, K9s, KTs, KJs, KQs"),
+        ("QJ+", "QJ, KQ, AK"),
+        ("K9s-K6s", "K9s, K8s, K7s, K6s"),
+        ("97s-64s", "97s, 86s, 75s, 64s"),
+    ])
+    def test_gives_the_right_hands(self, text, same_as):
+        def hands(s):
+            return {str(two) for two in Combos.parse(s).explode().to_list()}
+
+        assert hands(text) == hands(same_as) != set()
+
+    def test_ends_that_do_not_match_raise(self):
+        with pytest.raises(ValueError):
+            Combos.parse("AKs-QJo")
+
+
+def test_sampled_odds_with_two_ranges():
+    # pkcore 0.28.4: the tie used to be 0.48. Of the 42 deals with no card used
+    # twice, 6 are aces against aces, and nearly all of those tie.
+    players = [Combos.parse("AA,QQ"), Combos.parse("AA")]
+    report = EquityRequest(players, seed=1).compute()
+    assert report.method == "MonteCarlo"
+    assert report.players[0].tie == pytest.approx(6 / 42, abs=0.02)
+
+
+def test_ready_during_a_hand_raises():
+    # pkcore 0.28.4: a folded player could come back into the hand.
+    dealer = Dealer(ForcedBets(50, 100), 3)
+    for name in "ABC":
+        dealer.seat_player(Player(name, 1000))
+    dealer.start_hand()
+    folded = dealer.next_to_act()
+    dealer.fold(folded)
+    with pytest.raises(ValueError):
+        dealer.ready(folded)
+
+
+def test_ante_takes_the_last_chip_of_a_blind():
+    # pkcore 0.28.4: start_hand() used to raise "Insufficient chips".
+    table = TableNoCell.heads_up(ForcedBets(50, 100, 25), (25, 1000), ("A", "B"))
+    session = PokerSession(table)
+    session.start_hand()
+    assert session.is_hand_in_progress()
+
+
+def test_damaged_pluribus_line_raises():
+    # pkcore 0.28.4: this used to give an event with blank cards.
+    with pytest.raises(ValueError):
+        Pluribus.parse("STATE:0:junk:xx|yy:1|2:a|b")
+
+
+def test_next_occupied_seat_after_zero_steps():
+    # pkcore 0.28.4: this used to panic.
+    table = TableNoCell.heads_up(ForcedBets(50, 100), (1000, 1000), ("A", "B"))
+    assert table.next_occupied_seat_after(0, 0) == 0

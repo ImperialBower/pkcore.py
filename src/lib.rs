@@ -68,6 +68,7 @@ mod session;
 mod stats;
 mod strategy;
 mod table_no_cell;
+mod tabular;
 
 pub(crate) fn to_py_err(e: impl std::fmt::Display) -> PyErr {
     PyValueError::new_err(e.to_string())
@@ -4246,6 +4247,7 @@ fn _pkcore(m: &Bound<'_, PyModule>) -> PyResult<()> {
     table_no_cell::register(m)?;
     strategy::register(m)?;
     equity::register(m)?;
+    tabular::TabularBindings::register(m)?;
     Ok(())
 }
 

@@ -1,5 +1,8 @@
 # Update Log
 
+## 2027-01-01
+* **Update**: Recorded the `pkcore` 0.28.1 → 0.29.0 upgrade and its silent-change audit in [pkcore upgrades](/decisions/pkcore-upgrades.md). Added `TabularSolver` and its games to [GTO and solving](/api/gto.md), and `src/tabular.rs` to [the module map](/architecture/module-map.md).
+
 ## 2026-12-31
 * **Update**: Recorded the `pkcore` 0.27.1 → 0.28.1 upgrade and its silent-change audit in [pkcore upgrades](/decisions/pkcore-upgrades.md). Added `RiverSolver` and `max_raises` to [GTO and solving](/api/gto.md).
 

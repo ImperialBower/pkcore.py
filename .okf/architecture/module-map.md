@@ -3,7 +3,7 @@ type: Architecture
 title: Rust module map
 description: What each file under src/ contains, including the three registered-but-empty stub modules.
 tags: [rust, architecture, layout]
-timestamp: 2026-12-27T00:00:00Z
+timestamp: 2027-01-01T00:00:00Z
 ---
 
 # Files
@@ -15,6 +15,7 @@ timestamp: 2026-12-27T00:00:00Z
 | `src/table_no_cell.rs` | 231 | `PlayerNoCell`, `SeatNoCell`, `SeatsNoCell`, `TableNoCell` — the cell-free table types. |
 | `src/strategy.rs` | ~165 | `StrategyNode` — the strategy of a solve, as a walk through the game tree. |
 | `src/equity.rs` | ~200 | `EquityRequest`, `EquityReport`, `PlayerEquity` — equity for 2 to 10 players. |
+| `src/tabular.rs` | 436 | `TabularSolver`, `KuhnGame`, `LeducGame`, `ConvergencePoint` — sampling solvers for toy games. |
 | `src/hand_history.rs` | 7 | **Stub.** |
 | `src/stats.rs` | 7 | **Stub.** |
 | `src/bot.rs` | 7 | **Stub.** |
@@ -31,6 +32,7 @@ session::register(m)?;
 table_no_cell::register(m)?;
 strategy::register(m)?;
 equity::register(m)?;
+tabular::TabularBindings::register(m)?;
 ```
 
 Each submodule exposes `pub(crate) fn register(m: &Bound<'_, PyModule>)`. This
