@@ -1,7 +1,7 @@
 ---
 type: Playbook
 title: Upgrading the pkcore dependency
-description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1, 0.26.0, 0.27.1, 0.28.1 and 0.29.0 upgrades.
+description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1, 0.26.0, 0.27.1, 0.28.1 and 0.29.1 upgrades.
 tags: [upgrade, dependency, pkcore, changelog]
 timestamp: 2027-01-01T00:00:00Z
 ---
@@ -31,7 +31,7 @@ to a patch too: 0.26.1 changed results.
 Then run `make ayce` and record the result in `CHANGELOG.md` under a heading
 named for the new version — see [the changelog rule](/decisions/changelog-heading.md).
 
-# Record: 0.28.1 → 0.29.0
+# Record: 0.28.1 → 0.29.1
 
 No compile breaks. The changed results all come from 0.28.4.
 
@@ -44,6 +44,7 @@ No compile breaks. The changed results all come from 0.28.4.
 | The solver gives no strategy to a hand that holds a board card (0.28.4) | None. `StrategyNode` already left those hands out. |
 | Limit, Stud and Razz fixes; bots; player stats; `SolverCache`; checks when a value loads (0.28.4) | None. Not wrapped. |
 | `regex` removed (0.28.4) | Four fewer crates in `Cargo.lock`. |
+| CI changes only (0.29.1) | None. The library code is the same as in 0.29.0. |
 | Breaking changes to `TabularSolver` and `ConvergencePoint` (0.29.0) | None. `tabular` was off before this upgrade. |
 
 **Added here:** `TabularSolver` (chance, public chance and outcome sampling),
@@ -167,5 +168,5 @@ See [table and session](/api/table-session.md).
 
 # Citations
 
-[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.29.0
+[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.29.1
 [2] `CHANGELOG.md` in this repository, `## [0.11.0]` section

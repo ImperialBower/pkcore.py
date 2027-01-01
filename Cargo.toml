@@ -11,7 +11,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.29", features = ["extension-module"] }
-pkcore = { version = "0.29.0", features = ["store", "persistence", "tabular"] }
+pkcore = { version = "0.29.1", features = ["store", "persistence", "tabular"] }
 
 [profile.release]
 lto = true

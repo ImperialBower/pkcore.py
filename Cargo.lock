@@ -344,9 +344,9 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkcore"
-version = "0.29.0"
+version = "0.29.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f4f9e5846e5117e409a5cd9593eda21f2fde20a67c9ace608a2d52c9b24580cc"
+checksum = "2090d6ec48b5ca19ec568b3d1c890567e5b844b12849975a8dfc60c0e82d9c3c"
 dependencies = [
  "bitvec",
  "cardpack",

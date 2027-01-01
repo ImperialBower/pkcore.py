@@ -20,7 +20,7 @@ version is this package's own.
 
 ### Changed
 
-- **Upgraded `pkcore` from `0.28.1` to `0.29.0`.** Some results change; see below.
+- **Upgraded `pkcore` from `0.28.1` to `0.29.1`.** Some results change; see below.
 - **`Combos.parse()` raises `ValueError` for a dash range whose ends do not
   match,** such as `AKs-QJo`. Before, it gave an empty range.
 - **`Dealer.ready()` raises `ValueError` during a hand.** Before, a player who had
