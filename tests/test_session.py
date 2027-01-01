@@ -129,6 +129,19 @@ class TestPokerSession:
         session.start_hand()
         assert session.next_actor() != first
 
+    def test_advance_button_after_abort_keeps_the_big_blind(self):
+        # pkcore 0.27.2: the player who got the big blind back still owes it,
+        # so the button stays and the same seat acts first.
+        session = self._heads_up()
+        session.start_hand()
+        first = session.next_actor()
+        session.abort_hand()
+
+        session.advance_button()
+
+        session.start_hand()
+        assert session.next_actor() == first
+
     def test_advance_button_during_hand_raises(self):
         session = self._heads_up()
         session.start_hand()

@@ -279,6 +279,56 @@ config = SolverConfig(
 )
 ```
 
+Add raises with `max_raises`, the most bets and raises on one street. The first
+bet counts as one, so the default of 1 has no raises. The solve gets slower and
+bigger fast as this number grows.
+
+```python
+sizings = BetSizings.uniform([BetSize.pot()], max_raises=2)   # one bet, one raise
+```
+
+### `RiverSolver`
+
+Does the same job as `Solver`, much faster, most of all with wide ranges. It takes
+the same `SolverConfig` and returns the same `SolverResult`.
+
+```python
+from pkcore import BetSize, BetSizings, Board, Combos, RiverSolver, SolverConfig
+
+config = SolverConfig(
+    Combos.parse("22+,A2+,KT+"), Combos.parse("22+,A2+,KT+"),
+    Board.parse("Jd 8c 5h 3s 2d"), 1000, 200,
+    bet_sizings=BetSizings.uniform([BetSize.half_pot(), BetSize.pot()], max_raises=3),
+)
+result = RiverSolver(config).solve()
+facing = result.root().child(1)   # the villain's decision after a half-pot bet
+facing.actions                    # -> ['Fold', 'Call', 'Raise 1/2 pot', 'Raise 1× pot']
+```
+
+It raises `ValueError` if the board does not have five cards, or if the two
+ranges have no hands that can be dealt together.
+
+### `TabularSolver`
+
+Three sampling solvers for the toy games Kuhn and Leduc. They are for learning
+how solvers work. For hold'em, use `Solver` or `RiverSolver`.
+
+```python
+from pkcore import LeducGame, TabularSolver
+
+game = LeducGame()
+for make in (
+    TabularSolver.chance_sampling,         # one deal, every action
+    TabularSolver.public_chance_sampling,  # one public card, every hand
+    TabularSolver.outcome_sampling,        # one played hand
+):
+    solver = make(game, seed=1)
+    # Stop at equal work, not at equal iterations.
+    print(solver.at_states([1_000_000])[0])
+
+print(solver.strategy()["K [Check, Bet]"])  # {'Fold': ..., 'Call': ..., 'Raise': ...}
+```
+
 ### `EquityRequest`
 
 Works out each player's share of the pot, for 2 to 10 players. A player is a

@@ -7,6 +7,66 @@ and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 The major and minor version match the underlying `pkcore` dependency; the patch
 version is this package's own.
 
+## [0.29.0] - 2027-01-01
+
+### Added
+
+- **`TabularSolver`, three sampling solvers for toy games.** They are for learning
+  how solvers work, not for hold'em. Make one with `chance_sampling()`,
+  `public_chance_sampling()` or `outcome_sampling()`, for a `KuhnGame` or a
+  `LeducGame`. It gives the strategy and how far it is from perfect play.
+- **`TabularSolver.at_states()` and `at_public_states()` compare solvers at equal
+  work.** They and `at_iterations()` return `ConvergencePoint` objects.
+
+### Changed
+
+- **Upgraded `pkcore` from `0.28.1` to `0.29.1`.** Some results change; see below.
+- **`Combos.parse()` raises `ValueError` for a dash range whose ends do not
+  match,** such as `AKs-QJo`. Before, it gave an empty range.
+- **`Dealer.ready()` raises `ValueError` during a hand.** Before, a player who had
+  folded could come back into the hand.
+- **`Pluribus.parse()` raises `ValueError` for a damaged line.** Before, it could
+  give an event with blank cards.
+
+### Fixed
+
+- **Ranges give the right hands.** `42`, `43+`, `K2s+` and dash ranges such as
+  `K9s-K6s` gave no hands. `32+` gave only `32`, and is now all connectors. `QJ+`
+  gave A-J in place of A-K.
+- **`EquityRequest` gives the right estimate with two or more ranges,** or with an
+  unknown hand before a range. `AA,QQ` against `AA` tied 48% of the time, and now
+  ties 14%. Work out saved estimates again.
+- **`PokerSession.start_hand()` works when the ante takes the last chip of a
+  blind.** That player is all-in. Before, it raised `ValueError`.
+- **`TableNoCell.next_occupied_seat_after(start, 0)` gives `start`.** Before, it
+  could panic.
+
+## [0.28.0] - 2026-12-31
+
+### Added
+
+- **`RiverSolver`, a much faster solver for the river.** It takes the same
+  `SolverConfig` as `Solver` and returns the same `SolverResult`. On four spots,
+  solved to 0.5% of the pot, it was about 130 to 9,500 times faster. Wide ranges
+  gain the most. `Solver` is unchanged.
+- **The solvers can have raises.** `BetSizings.uniform()` and `BetSizings.new()`
+  take `max_raises`, the most bets and raises on one street. The first bet counts
+  as one, so the default of `1` has no raises, as before.
+
+### Changed
+
+- **Upgraded `pkcore` from `0.27.1` to `0.28.1`.** Some results change; see below.
+
+### Fixed
+
+- **`Versus.hups_at_deal()` gives the right preflop odds.** 39,395 of the 812,175
+  rows in `pkcore`'s heads-up chart were wrong: A♠ 9♠ against A♥ 5♠ won 28% of
+  the time, and is now 61%. `Versus.combined_odds_at_deal()` adds these rows up,
+  so odds against a range can change too. Work out saved preflop odds again.
+- **`PokerSession.abort_hand()` no longer makes a player skip the big blind.** The
+  player who got the big blind back still owes it, so the next
+  `advance_button()` can leave the button where it is.
+
 ## [0.27.0] - 2026-12-27
 
 ### Security

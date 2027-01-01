@@ -14,10 +14,14 @@ from pkcore import (
     Ev,
     ForcedBets,
     Player,
+    Pluribus,
+    PokerSession,
     PotOdds,
     RangeEquity,
+    RiverSolver,
     Solver,
     SolverConfig,
+    TableNoCell,
     Two,
     Versus,
     WinLoseDraw,
@@ -42,6 +46,21 @@ class TestEv:
         ev = Ev(WinLoseDraw(0, 0, 1), PotOdds(300, 100))
         assert ev.numerator() == 100
         assert ev.is_positive()
+
+
+class TestPreflopOdds:
+    def test_suit_twins_have_the_same_odds(self):
+        # pkcore 0.28.1: the chart said that As 9s loses to Ah 5s.
+        versus = Versus(Two.parse("As 9s"), Combos.parse("A5o"))
+        rows = [str(row) for row in versus.hups_at_deal()]
+        twins = [row for row in rows if "5♠" in row]
+        assert len(twins) == 3
+        assert all("61.00% (1044491)" in row for row in twins)
+
+    def test_combined_odds(self):
+        versus = Versus(Two.parse("As 9s"), Combos.parse("A5o"))
+        odds = Versus.combined_odds_at_deal(versus.hups_at_deal())
+        assert (odds.wins, odds.losses, odds.draws) == (9462375, 3653985, 2294376)
 
 
 class TestTurnOdds:
@@ -153,6 +172,103 @@ class TestBetSizings:
         assert self.actions(bet_sizings=sizings) == ["Check", "Bet 1/2 pot", "All-in"]
 
 
+class TestRaises:
+    @staticmethod
+    def facing_a_bet(solver=Solver, stack=10_000, **settings):
+        config = SolverConfig(
+            Combos.parse("AA,QQ"), Combos.parse("KK"),
+            Board.parse("2h 3d 4c 9s 9h"), stack, 200, max_iterations=1,
+            bet_sizings=BetSizings.uniform([BetSize.pot()], **settings),
+        )
+        return solver(config).solve().root().child(1)
+
+    @pytest.mark.parametrize("settings", [{}, {"max_raises": 1}, {"max_raises": 0}])
+    def test_no_raises(self, settings):
+        assert self.facing_a_bet(**settings).actions == ["Fold", "Call"]
+
+    @pytest.mark.parametrize("solver", [Solver, RiverSolver])
+    def test_one_raise(self, solver):
+        facing = self.facing_a_bet(solver, max_raises=2)
+        assert facing.actions == ["Fold", "Call", "Raise 1× pot"]
+        # The villain calls 200 and raises by the pot after that, 600.
+        raised = facing.child(2)
+        assert (raised.player, raised.pot) == ("hero", 200 + 200 + 800)
+        assert raised.actions == ["Fold", "Call"]
+
+    def test_two_raises(self):
+        raised = self.facing_a_bet(max_raises=3).child(2)
+        assert raised.actions == ["Fold", "Call", "Raise 1× pot"]
+
+    def test_no_raise_without_chips(self):
+        assert self.facing_a_bet(stack=200, max_raises=3).actions == ["Fold", "Call"]
+
+    def test_all_in_raise(self):
+        facing = self.facing_a_bet(max_raises=2, all_in=True)
+        assert facing.actions == ["Fold", "Call", "Raise 1× pot", "All-in"]
+
+    def test_new_takes_max_raises(self):
+        pot = [BetSize.pot()]
+        config = SolverConfig(
+            Combos.parse("AA"), Combos.parse("KK"),
+            Board.parse("2h 3d 4c 9s 9h"), 10_000, 200, max_iterations=1,
+            bet_sizings=BetSizings.new(pot, pot, pot, max_raises=2),
+        )
+        facing = Solver(config).solve().root().child(1)
+        assert facing.actions[-1] == "Raise 1× pot"
+
+
+class TestRiverSolver:
+    def test_known_answer(self):
+        # The same answer as Solver: call a pot-size bet half of the time.
+        sizings = BetSizings.uniform([BetSize.pot()])
+        config = river(bet_sizings=sizings, target_exploitability=0.01)
+        result = RiverSolver(config).solve()
+        assert result.exploitability <= 0.01
+        facing = result.root().child(1)
+        calls = [facing.strategy(h).get(1) for h in facing.hands()]
+        assert sum(calls) / len(calls) == pytest.approx(0.5, abs=0.05)
+
+    def test_same_tree_and_hands_as_solver(self):
+        config = river(
+            hero="99+,AKs", villain="TT+,AQ", max_iterations=2,
+            bet_sizings=BetSizings.uniform([BetSize.half_pot()], max_raises=3),
+        )
+
+        def walk(node):
+            hands = [str(hand) for hand in node.hands()]
+            assert all(len(node.strategy(h)) == len(node.actions) for h in node.hands())
+            children = [node.child(i) for i in range(len(node.actions))]
+            below = [walk(child) for child in children if child]
+            return node.player, node.pot, node.actions, hands, below
+
+        fast, slow = (s(config).solve().root() for s in (RiverSolver, Solver))
+        assert walk(fast) == walk(slow)
+
+    def test_iterate(self):
+        solver = RiverSolver(river())
+        before = solver.exploitability()
+        for _ in range(50):
+            solver.iterate()
+        assert solver.iteration() == 50
+        assert solver.exploitability() < before
+        assert repr(solver) == "RiverSolver(iteration=50)"
+
+    def test_zero_target_runs_to_max_iterations(self):
+        config = river(max_iterations=60, target_exploitability=0.0)
+        assert RiverSolver(config).solve().iterations == 60
+
+    @pytest.mark.parametrize("hero, villain, board", [
+        ("AA", "KK", "2h 3d 4c 9s"),        # no river
+        ("99", "99", "2h 3d 4c 9s 9h"),     # both need the last two nines
+    ])
+    def test_a_spot_that_cannot_be_played_raises(self, hero, villain, board):
+        config = SolverConfig(
+            Combos.parse(hero), Combos.parse(villain), Board.parse(board), 200, 200
+        )
+        with pytest.raises(ValueError, match="bad range"):
+            RiverSolver(config)
+
+
 class TestEquity:
     def test_known_hands_are_exact(self):
         players = [Two.parse(s) for s in ("As Ah", "Ks Kh", "Qs Qh")]
@@ -191,3 +307,65 @@ class TestEquity:
     def test_a_player_of_the_wrong_type_raises(self):
         with pytest.raises(TypeError):
             EquityRequest([Two.parse("As Ah"), "KK"])
+
+
+class TestRanges:
+    # pkcore 0.28.4: most of these used to parse, but gave no hands.
+    @pytest.mark.parametrize("text, same_as", [
+        ("42", "42s, 42o"),
+        ("43+", "43, 54, 65, 76, 87, 98, T9, JT, QJ, KQ, AK"),
+        ("K2s+", "K2s, K3s, K4s, K5s, K6s, K7s, K8s, K9s, KTs, KJs, KQs"),
+        ("QJ+", "QJ, KQ, AK"),
+        ("K9s-K6s", "K9s, K8s, K7s, K6s"),
+        ("97s-64s", "97s, 86s, 75s, 64s"),
+    ])
+    def test_gives_the_right_hands(self, text, same_as):
+        def hands(s):
+            return {str(two) for two in Combos.parse(s).explode().to_list()}
+
+        assert hands(text) == hands(same_as) != set()
+
+    def test_ends_that_do_not_match_raise(self):
+        with pytest.raises(ValueError):
+            Combos.parse("AKs-QJo")
+
+
+def test_sampled_odds_with_two_ranges():
+    # pkcore 0.28.4: the tie used to be 0.48. Of the 42 deals with no card used
+    # twice, 6 are aces against aces, and nearly all of those tie.
+    players = [Combos.parse("AA,QQ"), Combos.parse("AA")]
+    report = EquityRequest(players, seed=1).compute()
+    assert report.method == "MonteCarlo"
+    assert report.players[0].tie == pytest.approx(6 / 42, abs=0.02)
+
+
+def test_ready_during_a_hand_raises():
+    # pkcore 0.28.4: a folded player could come back into the hand.
+    dealer = Dealer(ForcedBets(50, 100), 3)
+    for name in "ABC":
+        dealer.seat_player(Player(name, 1000))
+    dealer.start_hand()
+    folded = dealer.next_to_act()
+    dealer.fold(folded)
+    with pytest.raises(ValueError):
+        dealer.ready(folded)
+
+
+def test_ante_takes_the_last_chip_of_a_blind():
+    # pkcore 0.28.4: start_hand() used to raise "Insufficient chips".
+    table = TableNoCell.heads_up(ForcedBets(50, 100, 25), (25, 1000), ("A", "B"))
+    session = PokerSession(table)
+    session.start_hand()
+    assert session.is_hand_in_progress()
+
+
+def test_damaged_pluribus_line_raises():
+    # pkcore 0.28.4: this used to give an event with blank cards.
+    with pytest.raises(ValueError):
+        Pluribus.parse("STATE:0:junk:xx|yy:1|2:a|b")
+
+
+def test_next_occupied_seat_after_zero_steps():
+    # pkcore 0.28.4: this used to panic.
+    table = TableNoCell.heads_up(ForcedBets(50, 100), (1000, 1000), ("A", "B"))
+    assert table.next_occupied_seat_after(0, 0) == 0
