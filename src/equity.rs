@@ -1,6 +1,6 @@
 //! Bindings for pkcore's analysis::equity module: equity for 2 to 10 players.
 
-use crate::{to_py_err, Board, Cards, Combos, Two};
+use crate::{Board, Cards, Combos, PyErrors, Two};
 use pkcore::analysis::equity::{
     EquityOptions, EquityReport as PkEquityReport, EquityRequest as PkEquityRequest, Method,
     PlayerEquity as PkPlayerEquity, PlayerSpec,
@@ -55,7 +55,7 @@ impl EquityRequest {
             .map(|player| match player {
                 Some(Holding::Hand(two)) => PkTwo::new(two.0.first(), two.0.second())
                     .map(PlayerSpec::Exact)
-                    .map_err(to_py_err),
+                    .map_err(PyErrors::to_py_err),
                 Some(Holding::Range(combos)) => Ok(PlayerSpec::Range(combos.0)),
                 None => Ok(PlayerSpec::Random),
             })
@@ -84,7 +84,7 @@ impl EquityRequest {
     fn compute(&self, py: Python<'_>) -> PyResult<EquityReport> {
         py.detach(|| self.0.compute())
             .map(EquityReport)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     fn __repr__(&self) -> String {
@@ -174,9 +174,14 @@ impl PlayerEquity {
     }
 }
 
-pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<EquityRequest>()?;
-    m.add_class::<EquityReport>()?;
-    m.add_class::<PlayerEquity>()?;
-    Ok(())
+/// Registers this file's classes with the Python module.
+pub struct EquityBindings;
+
+impl EquityBindings {
+    pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+        m.add_class::<EquityRequest>()?;
+        m.add_class::<EquityReport>()?;
+        m.add_class::<PlayerEquity>()?;
+        Ok(())
+    }
 }

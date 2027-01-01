@@ -222,10 +222,15 @@ impl TableNoCell {
     }
 }
 
-pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<PlayerNoCell>()?;
-    m.add_class::<SeatNoCell>()?;
-    m.add_class::<SeatsNoCell>()?;
-    m.add_class::<TableNoCell>()?;
-    Ok(())
+/// Registers this file's classes with the Python module.
+pub struct TableNoCellBindings;
+
+impl TableNoCellBindings {
+    pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+        m.add_class::<PlayerNoCell>()?;
+        m.add_class::<SeatNoCell>()?;
+        m.add_class::<SeatsNoCell>()?;
+        m.add_class::<TableNoCell>()?;
+        Ok(())
+    }
 }

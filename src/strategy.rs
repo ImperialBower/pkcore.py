@@ -153,7 +153,12 @@ impl StrategyNode {
     }
 }
 
-pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<StrategyNode>()?;
-    Ok(())
+/// Registers this file's classes with the Python module.
+pub struct StrategyBindings;
+
+impl StrategyBindings {
+    pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+        m.add_class::<StrategyNode>()?;
+        Ok(())
+    }
 }

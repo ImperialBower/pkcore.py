@@ -70,8 +70,13 @@ mod strategy;
 mod table_no_cell;
 mod tabular;
 
-pub(crate) fn to_py_err(e: impl std::fmt::Display) -> PyErr {
-    PyValueError::new_err(e.to_string())
+/// Turns pkcore errors into Python exceptions.
+pub(crate) struct PyErrors;
+
+impl PyErrors {
+    pub(crate) fn to_py_err(e: impl std::fmt::Display) -> PyErr {
+        PyValueError::new_err(e.to_string())
+    }
 }
 
 // ============================================================
@@ -314,7 +319,7 @@ impl Card {
     /// Parse a card from a string such as "As", "Kh", "Q♦", "2c", "A♠".
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        PkCard::from_str(s).map(Card).map_err(to_py_err)
+        PkCard::from_str(s).map(Card).map_err(PyErrors::to_py_err)
     }
 
     /// Create a card from a Rank and Suit.
@@ -416,7 +421,7 @@ impl Cards {
     /// Parse a Cards collection from a space-separated string of card abbreviations.
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        PkCards::from_str(s).map(Cards).map_err(to_py_err)
+        PkCards::from_str(s).map(Cards).map_err(PyErrors::to_py_err)
     }
 
     /// Returns a full 52-card deck.
@@ -487,12 +492,12 @@ impl Cards {
 
     /// Draw `n` cards from the top, returning them as a new Cards. Raises ValueError if not enough cards.
     fn draw(&mut self, n: usize) -> PyResult<Self> {
-        self.0.draw(n).map(Cards).map_err(to_py_err)
+        self.0.draw(n).map(Cards).map_err(PyErrors::to_py_err)
     }
 
     /// Draw one card from the top. Raises ValueError if empty.
     fn draw_one(&mut self) -> PyResult<Card> {
-        self.0.draw_one().map(Card).map_err(to_py_err)
+        self.0.draw_one().map(Card).map_err(PyErrors::to_py_err)
     }
 
     /// Draw all remaining cards, leaving this collection empty.
@@ -604,7 +609,9 @@ impl HoleCards {
     /// Cards are grouped in pairs: first two cards are player 1, next two are player 2, etc.
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        PkHoleCards::from_str(s).map(HoleCards).map_err(to_py_err)
+        PkHoleCards::from_str(s)
+            .map(HoleCards)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Returns the number of players (two-card hands) in this collection.
@@ -663,7 +670,7 @@ impl Board {
     /// Parse a board from a space-separated string of card abbreviations (3-5 cards).
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        PkBoard::from_str(s).map(Board).map_err(to_py_err)
+        PkBoard::from_str(s).map(Board).map_err(PyErrors::to_py_err)
     }
 
     /// Returns the cards visible at and before the turn (flop + turn).
@@ -1021,7 +1028,7 @@ impl Game {
         self.0
             .turn_eval_for_player(index)
             .map(Eval)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Returns the remaining deck cards (cards not on the board or in any hand) at the turn.
@@ -1212,7 +1219,7 @@ impl Combo {
     /// Parse a combo from a string such as "AKs", "JJ+", "QQ", "AJo".
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        PkCombo::from_str(s).map(Combo).map_err(to_py_err)
+        PkCombo::from_str(s).map(Combo).map_err(PyErrors::to_py_err)
     }
 
     /// The higher rank of this combo.
@@ -1335,7 +1342,7 @@ impl Two {
     /// Parse a two-card hand from a space-separated string such as "As Kh".
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        PkTwo::from_str(s).map(Two).map_err(to_py_err)
+        PkTwo::from_str(s).map(Two).map_err(PyErrors::to_py_err)
     }
 
     /// The first (higher) card.
@@ -1499,7 +1506,9 @@ impl Combos {
     /// Parse a range from a standard poker range string.
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        PkCombos::from_str(s).map(Combos).map_err(to_py_err)
+        PkCombos::from_str(s)
+            .map(Combos)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Predefined range string for the top ~2.5% of hands.
@@ -1898,7 +1907,9 @@ impl Pluribus {
     /// Parse a single Pluribus log line.
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        s.parse::<PkPluribus>().map(Pluribus).map_err(to_py_err)
+        s.parse::<PkPluribus>()
+            .map(Pluribus)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Parse all valid Pluribus hands from a log file. Invalid lines are skipped.
@@ -1906,7 +1917,7 @@ impl Pluribus {
     fn read_log(filename: &str) -> PyResult<Vec<Pluribus>> {
         PkPluribus::read_in_log(filename)
             .map(|v| v.into_iter().map(Pluribus).collect())
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// The hand index number from the log.
@@ -2108,7 +2119,7 @@ impl SevenFiveBCM {
         let v: Vec<PkCard> = cards.0.to_vec();
         PkSevenFiveBCM::try_from(v)
             .map(SevenFiveBCM)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// The Bard (bitset) of the full hand (5 or 7 cards).
@@ -2185,7 +2196,7 @@ impl IndexCardMap {
         let v: Vec<PkCard> = cards.0.to_vec();
         PkIndexCardMap::try_from(v)
             .map(IndexCardMap)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// String representation of the full hand.
@@ -2844,8 +2855,10 @@ impl TableLog {
 #[pyclass(unsendable, name = "Dealer")]
 pub struct Dealer(PkDealer);
 
-fn dealer_err(e: PkDealerError) -> PyErr {
-    PyValueError::new_err(format!("{e:?}"))
+impl Dealer {
+    fn dealer_err(e: PkDealerError) -> PyErr {
+        PyValueError::new_err(format!("{e:?}"))
+    }
 }
 
 #[pymethods]
@@ -2865,7 +2878,7 @@ impl Dealer {
             &mut player.0,
             PkPlayer::new_with_chips("__taken__".into(), 0),
         );
-        self.0.seat_player(p).map_err(dealer_err)
+        self.0.seat_player(p).map_err(Self::dealer_err)
     }
 
     /// Seat a player at a specific seat number (0-indexed).
@@ -2874,29 +2887,32 @@ impl Dealer {
             &mut player.0,
             PkPlayer::new_with_chips("__taken__".into(), 0),
         );
-        self.0.seat_player_at(p, seat).map_err(dealer_err)
+        self.0.seat_player_at(p, seat).map_err(Self::dealer_err)
     }
 
     /// Remove the player from the given seat. Returns the removed Player.
     fn remove_player(&mut self, seat: u8) -> PyResult<Player> {
-        self.0.remove_player(seat).map(Player).map_err(dealer_err)
+        self.0
+            .remove_player(seat)
+            .map(Player)
+            .map_err(Self::dealer_err)
     }
 
     // ---- Hand lifecycle ----
 
     /// Shuffle the deck, post blinds, and deal hole cards to all seated players.
     fn start_hand(&mut self) -> PyResult<()> {
-        self.0.start_hand().map_err(dealer_err)
+        self.0.start_hand().map_err(Self::dealer_err)
     }
 
     /// Consolidate bets and deal the next street (flop → turn → river).
     fn advance_street(&mut self) -> PyResult<()> {
-        self.0.advance_street().map_err(dealer_err)
+        self.0.advance_street().map_err(Self::dealer_err)
     }
 
     /// Run the showdown and pay out the pot. Returns the Winnings.
     fn end_hand(&mut self) -> PyResult<Winnings> {
-        self.0.end_hand().map(Winnings).map_err(dealer_err)
+        self.0.end_hand().map(Winnings).map_err(Self::dealer_err)
     }
 
     // ---- Player actions ----
@@ -2906,19 +2922,23 @@ impl Dealer {
         use pkcore::casino::dealer::DealerAction;
         self.0
             .act(DealerAction::Bet { seat, amount })
-            .map_err(dealer_err)
+            .map_err(Self::dealer_err)
     }
 
     /// Player at `seat` calls the current bet.
     fn call(&mut self, seat: u8) -> PyResult<()> {
         use pkcore::casino::dealer::DealerAction;
-        self.0.act(DealerAction::Call { seat }).map_err(dealer_err)
+        self.0
+            .act(DealerAction::Call { seat })
+            .map_err(Self::dealer_err)
     }
 
     /// Player at `seat` checks.
     fn check(&mut self, seat: u8) -> PyResult<()> {
         use pkcore::casino::dealer::DealerAction;
-        self.0.act(DealerAction::Check { seat }).map_err(dealer_err)
+        self.0
+            .act(DealerAction::Check { seat })
+            .map_err(Self::dealer_err)
     }
 
     /// Player at `seat` raises to `amount` chips.
@@ -2926,25 +2946,31 @@ impl Dealer {
         use pkcore::casino::dealer::DealerAction;
         self.0
             .act(DealerAction::Raise { seat, amount })
-            .map_err(dealer_err)
+            .map_err(Self::dealer_err)
     }
 
     /// Player at `seat` goes all-in.
     fn all_in(&mut self, seat: u8) -> PyResult<()> {
         use pkcore::casino::dealer::DealerAction;
-        self.0.act(DealerAction::AllIn { seat }).map_err(dealer_err)
+        self.0
+            .act(DealerAction::AllIn { seat })
+            .map_err(Self::dealer_err)
     }
 
     /// Player at `seat` folds.
     fn fold(&mut self, seat: u8) -> PyResult<()> {
         use pkcore::casino::dealer::DealerAction;
-        self.0.act(DealerAction::Fold { seat }).map_err(dealer_err)
+        self.0
+            .act(DealerAction::Fold { seat })
+            .map_err(Self::dealer_err)
     }
 
     /// Mark player at `seat` as ready to play.
     fn ready(&mut self, seat: u8) -> PyResult<()> {
         use pkcore::casino::dealer::DealerAction;
-        self.0.act(DealerAction::Ready { seat }).map_err(dealer_err)
+        self.0
+            .act(DealerAction::Ready { seat })
+            .map_err(Self::dealer_err)
     }
 
     // ---- Table state ----
@@ -3208,7 +3234,7 @@ impl Ranks {
     /// Parse ranks from a whitespace-separated string (e.g. "A K Q J").
     #[staticmethod]
     fn parse(s: &str) -> PyResult<Self> {
-        PkRanks::from_str(s).map(Ranks).map_err(to_py_err)
+        PkRanks::from_str(s).map(Ranks).map_err(PyErrors::to_py_err)
     }
 
     /// All ranks as a Python list of Rank objects.
@@ -3269,7 +3295,10 @@ impl RangeEquity {
     /// Compute the aggregated WinLoseDraw for hero range vs villain range.
     /// Raises ValueError if no board is set (preflop not yet supported).
     fn combined_odds(&self) -> PyResult<WinLoseDraw> {
-        self.0.combined_odds().map(WinLoseDraw).map_err(to_py_err)
+        self.0
+            .combined_odds()
+            .map(WinLoseDraw)
+            .map_err(PyErrors::to_py_err)
     }
 
     fn __str__(&self) -> String {
@@ -3305,7 +3334,7 @@ impl DealEval {
     fn new(hands: &HoleCards) -> PyResult<Self> {
         PkDealEval::new(hands.0.clone())
             .map(DealEval)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Total number of board runout combinations evaluated.
@@ -3349,13 +3378,16 @@ impl RiverEval {
     fn from_game(game: &Game) -> PyResult<Self> {
         PkRiverEval::try_from(game.0.clone())
             .map(RiverEval)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Returns the best-hand Eval for the player at the given index (0-based).
     /// Raises ValueError if index is out of range.
     fn rank_for_player(&self, index: usize) -> PyResult<Eval> {
-        self.0.rank_for_player(index).map(Eval).map_err(to_py_err)
+        self.0
+            .rank_for_player(index)
+            .map(Eval)
+            .map_err(PyErrors::to_py_err)
     }
 
     fn __str__(&self) -> String {
@@ -3391,7 +3423,7 @@ impl BetSize {
     fn new(numerator: u32, denominator: u32) -> PyResult<Self> {
         PkBetSize::new(numerator, denominator)
             .map(BetSize)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     #[staticmethod]
@@ -3763,7 +3795,8 @@ impl RiverSolver {
         let board = config.board.cards().to_vec();
         let hero = PkWeightedHands::uniform(&config.hero_range, &board);
         let villain = PkWeightedHands::uniform(&config.villain_range, &board);
-        let solver = PkRiverSolver::new(config.clone(), hero, villain).map_err(to_py_err)?;
+        let solver =
+            PkRiverSolver::new(config.clone(), hero, villain).map_err(PyErrors::to_py_err)?;
         Ok(RiverSolver { solver, config })
     }
 
@@ -4017,7 +4050,7 @@ impl KuhnState {
     fn new(card_p0: &KuhnCard, card_p1: &KuhnCard) -> PyResult<Self> {
         PkKuhnState::new(card_p0.0, card_p1.0)
             .map(KuhnState)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// The hole card dealt to the given player (0 or 1).
@@ -4049,14 +4082,20 @@ impl KuhnState {
     ///
     /// Raises ``ValueError`` if the action is not legal in the current state.
     fn apply(&self, action: &KuhnAction) -> PyResult<KuhnState> {
-        self.0.apply(action.0).map(KuhnState).map_err(to_py_err)
+        self.0
+            .apply(action.0)
+            .map(KuhnState)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Net chip payoff ``[player_0, player_1]`` at a terminal node.
     ///
     /// Raises ``ValueError`` if called on a non-terminal state.
     fn payoff(&self) -> PyResult<Vec<i32>> {
-        self.0.payoff().map(|p| p.to_vec()).map_err(to_py_err)
+        self.0
+            .payoff()
+            .map(|p| p.to_vec())
+            .map_err(PyErrors::to_py_err)
     }
 
     /// The information set visible to the given player in the current state.
@@ -4093,7 +4132,7 @@ impl KuhnStrategy {
     fn gto(alpha: f64) -> PyResult<Self> {
         PkKuhnStrategy::gto(alpha)
             .map(KuhnStrategy)
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Returns the GTO strategy with ``alpha = 1/3`` (maximum bluff frequency).
@@ -4149,7 +4188,7 @@ impl KuhnCfr {
     /// Raises on a training error rather than reporting a silently
     /// half-trained strategy.
     fn train(&mut self, iterations: u32) -> PyResult<()> {
-        self.0.train(iterations).map_err(to_py_err)
+        self.0.train(iterations).map_err(PyErrors::to_py_err)
     }
 
     /// Average strategy accumulated over all training iterations.
@@ -4240,13 +4279,13 @@ fn _pkcore(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(distinct_5_card_hands, m)?)?;
     m.add_function(wrap_pyfunction!(unique_2_card_hands, m)?)?;
     m.add_function(wrap_pyfunction!(distinct_2_card_hands, m)?)?;
-    hand_history::register(m)?;
-    stats::register(m)?;
-    bot::register(m)?;
-    session::register(m)?;
-    table_no_cell::register(m)?;
-    strategy::register(m)?;
-    equity::register(m)?;
+    hand_history::HandHistoryBindings::register(m)?;
+    stats::StatsBindings::register(m)?;
+    bot::BotBindings::register(m)?;
+    session::SessionBindings::register(m)?;
+    table_no_cell::TableNoCellBindings::register(m)?;
+    strategy::StrategyBindings::register(m)?;
+    equity::EquityBindings::register(m)?;
     tabular::TabularBindings::register(m)?;
     Ok(())
 }

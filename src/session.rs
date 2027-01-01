@@ -1,7 +1,7 @@
 //! Bindings for pkcore's `casino::session` module.
 
 use crate::table_no_cell::TableNoCell;
-use crate::{to_py_err, Cards, ForcedBets, Winnings};
+use crate::{Cards, ForcedBets, PyErrors, Winnings};
 use pkcore::casino::action::PlayerAction as PkPlayerAction;
 use pkcore::casino::session::PokerSession as PkPokerSession;
 use pkcore::casino::session::SessionStep as PkSessionStep;
@@ -168,7 +168,7 @@ impl PokerSession {
     // ── Hand lifecycle ──────────────────────────────────────────────────
 
     fn start_hand(&mut self) -> PyResult<()> {
-        self.0.start_hand().map_err(to_py_err)
+        self.0.start_hand().map_err(PyErrors::to_py_err)
     }
 
     /// Starts a hand with `deck` in the order given, with no shuffle, so that
@@ -178,11 +178,11 @@ impl PokerSession {
     fn start_hand_with_deck(&mut self, deck: &Cards) -> PyResult<()> {
         self.0
             .start_hand_with_deck(deck.0.clone())
-            .map_err(to_py_err)
+            .map_err(PyErrors::to_py_err)
     }
 
     fn end_hand(&mut self) -> PyResult<Winnings> {
-        self.0.end_hand().map(Winnings).map_err(to_py_err)
+        self.0.end_hand().map(Winnings).map_err(PyErrors::to_py_err)
     }
 
     fn is_hand_in_progress(&self) -> bool {
@@ -194,7 +194,7 @@ impl PokerSession {
     }
 
     fn next_actor(&mut self) -> PyResult<Option<u8>> {
-        self.0.next_actor().map_err(to_py_err)
+        self.0.next_actor().map_err(PyErrors::to_py_err)
     }
 
     fn next_step(&mut self) -> SessionStep {
@@ -202,7 +202,9 @@ impl PokerSession {
     }
 
     fn apply_action(&mut self, seat: u8, action: &PlayerAction) -> PyResult<()> {
-        self.0.apply_action(seat, action.0).map_err(to_py_err)
+        self.0
+            .apply_action(seat, action.0)
+            .map_err(PyErrors::to_py_err)
     }
 
     /// Abandons a hand that cannot continue, returning the chips refunded.
@@ -212,7 +214,7 @@ impl PokerSession {
     /// table resets. `end_hand()` cannot settle such a hand — there was no
     /// showdown to resolve.
     fn abort_hand(&mut self) -> PyResult<usize> {
-        self.0.abort_hand().map_err(to_py_err)
+        self.0.abort_hand().map_err(PyErrors::to_py_err)
     }
 
     /// Moves the button to the next seat between hands (TDA 2024 Rule 32).
@@ -222,7 +224,7 @@ impl PokerSession {
     /// the button can stay where it is, because the refunded big blind is still
     /// owed.
     fn advance_button(&mut self) -> PyResult<()> {
-        self.0.advance_button().map_err(to_py_err)
+        self.0.advance_button().map_err(PyErrors::to_py_err)
     }
 
     // ── Session-wide ────────────────────────────────────────────────────
@@ -248,9 +250,14 @@ impl PokerSession {
     }
 }
 
-pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<PlayerAction>()?;
-    m.add_class::<SessionStep>()?;
-    m.add_class::<PokerSession>()?;
-    Ok(())
+/// Registers this file's classes with the Python module.
+pub struct SessionBindings;
+
+impl SessionBindings {
+    pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+        m.add_class::<PlayerAction>()?;
+        m.add_class::<SessionStep>()?;
+        m.add_class::<PokerSession>()?;
+        Ok(())
+    }
 }

@@ -1,7 +1,7 @@
 //! Bindings for pkcore's analysis::tabular module: sampling solvers for the toy
 //! games, Kuhn and Leduc.
 
-use crate::to_py_err;
+use crate::PyErrors;
 use pkcore::analysis::tabular::chance_sampling::ChanceSampling;
 use pkcore::analysis::tabular::convergence::{Convergence, ConvergencePoint as PkConvergencePoint};
 use pkcore::analysis::tabular::outcome_sampling::OutcomeSampling;
@@ -56,7 +56,7 @@ impl LeducGame {
             max_bets_per_round,
         })
         .map(LeducGame)
-        .map_err(to_py_err)
+        .map_err(PyErrors::to_py_err)
     }
 
     /// Chips each player puts in before the deal.
@@ -131,7 +131,7 @@ where
     S: PkTabularSolver<G> + Send + Sync + 'static,
 {
     fn boxed(solver: Result<S, PKError>) -> PyResult<Box<dyn AnySolver>> {
-        let solver = solver.map_err(to_py_err)?;
+        let solver = solver.map_err(PyErrors::to_py_err)?;
         Ok(Box::new(Typed {
             solver,
             game: PhantomData,
@@ -249,7 +249,7 @@ impl TabularSolver {
         run: impl FnOnce(&mut dyn AnySolver) -> Points + Send,
     ) -> PyResult<Vec<ConvergencePoint>> {
         let solver = self.solver.as_mut();
-        let points = py.detach(|| run(solver)).map_err(to_py_err)?;
+        let points = py.detach(|| run(solver)).map_err(PyErrors::to_py_err)?;
         Ok(points.into_iter().map(ConvergencePoint).collect())
     }
 }
@@ -304,7 +304,8 @@ impl TabularSolver {
     /// Run more iterations. Other Python threads can run while it does.
     fn run(&mut self, py: Python<'_>, iterations: u64) -> PyResult<()> {
         let solver = self.solver.as_mut();
-        py.detach(|| solver.run(iterations)).map_err(to_py_err)
+        py.detach(|| solver.run(iterations))
+            .map_err(PyErrors::to_py_err)
     }
 
     /// The number of iterations so far.
@@ -330,7 +331,8 @@ impl TabularSolver {
     /// seats. 0.0 is perfect play.
     fn exploitability(&self, py: Python<'_>) -> PyResult<f64> {
         let solver = self.solver.as_ref();
-        py.detach(|| solver.exploitability()).map_err(to_py_err)
+        py.detach(|| solver.exploitability())
+            .map_err(PyErrors::to_py_err)
     }
 
     /// The average strategy: for each info set, how often to take each action.
@@ -340,7 +342,7 @@ impl TabularSolver {
     /// after the public card, such as "K [Check, Check] Q []".
     fn strategy<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let solver = self.solver.as_ref();
-        let rows = py.detach(|| solver.rows()).map_err(to_py_err)?;
+        let rows = py.detach(|| solver.rows()).map_err(PyErrors::to_py_err)?;
         let strategy = PyDict::new(py);
         for (info_set, row) in rows {
             let actions = PyDict::new(py);

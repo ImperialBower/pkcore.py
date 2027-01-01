@@ -2,6 +2,11 @@
 
 use pyo3::prelude::*;
 
-pub(crate) fn register(_m: &Bound<'_, PyModule>) -> PyResult<()> {
-    Ok(())
+/// Registers this file's classes with the Python module.
+pub struct StatsBindings;
+
+impl StatsBindings {
+    pub(crate) fn register(_m: &Bound<'_, PyModule>) -> PyResult<()> {
+        Ok(())
+    }
 }

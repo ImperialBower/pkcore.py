@@ -3,7 +3,7 @@ type: Architecture
 title: The binding layer — newtype wrappers over pkcore
 description: How every Python class in this package is a thin Rust newtype around an upstream pkcore type.
 tags: [pyo3, rust, architecture, newtype]
-timestamp: 2026-08-30T00:00:00Z
+timestamp: 2027-01-01T00:00:00Z
 ---
 
 # The pattern
@@ -40,7 +40,7 @@ This is deliberate and consistent:
 
 | Rust | Python |
 |---|---|
-| `Result::Err` | raised exception, via local `to_py_err` / `dealer_err` helpers |
+| `Result::Err` | raised exception, via the local `PyErrors::to_py_err` / `Dealer::dealer_err` helpers |
 | `Option<T>` | `T` or `None` |
 | `impl Iterator` | a dedicated `#[pyclass]` iterator (e.g. the private `CardsIterator`) |
 | player index | **1-based**, matching pkcore's `Outs` and `CaseEvals` convention |
