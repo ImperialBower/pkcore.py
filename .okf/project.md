@@ -39,7 +39,7 @@ PyPI. See [release](/operations/release.md) and
 
 `pkcore.py`'s major and minor version match the `pkcore` version it wraps. The
 patch number is its own — see [version lockstep](/decisions/version-lockstep.md).
-Current: **0.29.0**.
+Current: **0.31.0**.
 
 # Where things live
 

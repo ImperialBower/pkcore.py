@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2027-01-01
+* **Update**: Recorded the `pkcore` 0.29.1 → 0.31.0 upgrade in [pkcore upgrades](/decisions/pkcore-upgrades.md). Nothing in it reaches this package.
 * **Update**: Recorded the `pkcore` 0.28.1 → 0.29.1 upgrade and its silent-change audit in [pkcore upgrades](/decisions/pkcore-upgrades.md). Added `TabularSolver` and its games to [GTO and solving](/api/gto.md), and `src/tabular.rs` to [the module map](/architecture/module-map.md).
 
 ## 2026-12-31

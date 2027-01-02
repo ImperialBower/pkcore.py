@@ -7,6 +7,13 @@ and this project tracks [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 The major and minor version match the underlying `pkcore` dependency; the patch
 version is this package's own.
 
+## [0.31.0] - 2027-01-01
+
+### Changed
+
+- **Upgraded `pkcore` from `0.29.1` to `0.31.0`.** No results change. This package
+  does not use the code that `pkcore` fixed or added.
+
 ## [0.29.0] - 2027-01-01
 
 ### Added

@@ -1,7 +1,7 @@
 ---
 type: Playbook
 title: Upgrading the pkcore dependency
-description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1, 0.26.0, 0.27.1, 0.28.1 and 0.29.1 upgrades.
+description: What to check when bumping pkcore, plus the records of the 0.11.0, 0.25.1, 0.26.0, 0.27.1, 0.28.1, 0.29.1 and 0.31.0 upgrades.
 tags: [upgrade, dependency, pkcore, changelog]
 timestamp: 2027-01-01T00:00:00Z
 ---
@@ -30,6 +30,20 @@ to a patch too: 0.26.1 changed results.
 
 Then run `make ayce` and record the result in `CHANGELOG.md` under a heading
 named for the new version — see [the changelog rule](/decisions/changelog-heading.md).
+
+# Record: 0.29.1 → 0.31.0
+
+No compile breaks, and no changed results.
+
+| Upstream change | Effect here |
+|---|---|
+| `Pluribus::try_from(&Table)` exports only the latest hand, small blind first (0.30.0) | None. `Pluribus` is wrapped for reading only. |
+| `Streets::from_event_log` gives only the latest hand (0.30.0) | None. Hand histories are not wrapped. |
+| New error case `StateLimitReached` (0.31.0) | None. Only `GameSize` gives it, and that is not wrapped. |
+
+**Available, not wrapped:** `table()` on the sampling solvers, which shows their
+regrets (0.30.0). `LadderGame`, `GameSize`, `Matchup` and `Solvability`, which
+compare small poker games (0.31.0).
 
 # Record: 0.28.1 → 0.29.1
 
@@ -168,5 +182,5 @@ See [table and session](/api/table-session.md).
 
 # Citations
 
-[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.29.1
+[1] `pkcore` CHANGELOG, versions 0.10.0 to 0.31.0
 [2] `CHANGELOG.md` in this repository, `## [0.11.0]` section
